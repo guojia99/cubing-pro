@@ -132,7 +132,12 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 	columns := "r.id, r.person_id, r.person_name, r.competition_id, r.round_type_id, " + metric + " AS score"
 	eligible := db.Table("results AS r").Select(columns).
 		Where("r.person_id IN ? AND r.event_id = ?", ids, query.Event)
-	if query.Scope == "first_competition" {
+	switch query.Scope {
+	case "best":
+		best := eligible.Where(metric + " > 0").Select(columns + `,
+			ROW_NUMBER() OVER (PARTITION BY r.person_id ORDER BY ` + metric + `, r.id) AS result_order`)
+		eligible = db.Table("(?) AS best_results", best).Where("result_order = 1")
+	case "first_competition":
 		// Determine the event debut and its earliest recorded round before checking the score.
 		first := eligible.Select(columns + `, rt.rank AS round_rank,
 			ROW_NUMBER() OVER (PARTITION BY r.person_id ORDER BY
@@ -146,7 +151,7 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 			Where("other.competition_id = first_results.competition_id AND other.event_id = ? AND rt.rank < first_results.round_rank", query.Event)
 		eligible = db.Table("(?) AS first_results", first).
 			Where("result_order = 1 AND score > 0 AND NOT EXISTS (?)", earlierRound)
-	} else {
+	default:
 		eligible = eligible.Where(metric + " > 0")
 	}
 

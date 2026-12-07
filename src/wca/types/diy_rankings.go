@@ -13,7 +13,7 @@ type DiyRankingPerson struct {
 type DiyRankingQuery struct {
 	Event   string `json:"event" binding:"required"`
 	Average bool   `json:"average"`
-	Scope   string `json:"scope" binding:"omitempty,oneof=all first_competition"`
+	Scope   string `json:"scope" binding:"omitempty,oneof=all best first_competition"`
 	Page    int    `json:"page"`
 	Size    int    `json:"size"`
 }

@@ -4,9 +4,10 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/guojia99/cubing-pro/src/api/exception"
 	app_utils "github.com/guojia99/cubing-pro/src/api/utils"
+	_interface "github.com/guojia99/cubing-pro/src/internel/convenient/interface"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/event"
-	"github.com/guojia99/cubing-pro/src/internel/database/model/system"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
+	"github.com/guojia99/cubing-pro/src/wca"
 )
 
 type KinChReq struct {
@@ -14,7 +15,7 @@ type KinChReq struct {
 	Size int `form:"size" json:"size" query:"size"`
 
 	Age     int      `form:"age" query:"age" json:"age"`
-	Events  []string `json:"events" query:"events"`
+	Events  []string `form:"events" json:"events" query:"events"`
 	Country []string `json:"country" query:"country"`
 }
 
@@ -62,35 +63,29 @@ func SeniorKinCh(svc *svc.Svc) gin.HandlerFunc {
 	}
 }
 
-type DiyRankingsKinchReq struct {
-	DiyRankingsReq
-	KinChReq
-}
-
-func DiyRankingsKinch(svc *svc.Svc) gin.HandlerFunc {
+func DiyRankingsKinch(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var req DiyRankingsKinchReq
-		if err := app_utils.BindAll(ctx, &req); err != nil {
+		var req KinChReq
+		if err := ctx.ShouldBindQuery(&req); err != nil {
+			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
 		}
-
-		var events []event.Event
-		if len(req.Events) == 0 {
-			svc.DB.Find(&events, "is_wca = ?", true)
-		} else {
-			svc.DB.Find(&events, "is_wca = ? and id in ?", true, req.Events)
+		if ctx.Request.ContentLength != 0 {
+			if err := ctx.ShouldBind(&req); err != nil {
+				exception.ErrRequestBinding.ResponseWithError(ctx, err)
+				return
+			}
 		}
-
-		var wcaIds []string
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &wcaIds); err != nil {
-			exception.ErrResourceNotFound.ResponseWithError(ctx, err)
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
 			return
 		}
-
-		result, total := svc.Cov.SelectKinchWithWcaIDs(wcaIds, req.Page, req.Size, events)
-		exception.ResponseOK(ctx, app_utils.GenerallyListResp{
-			Items: result,
-			Total: int64(total),
-		})
+		events := wca.DiyRankingEvents(req.Events)
+		people, err := service.Wca.GetDiyRankingRecords(ctx.Request.Context(), ids, events)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		respondDiyRankingPage(ctx, _interface.DiyRankingKinch(people, events), req.Page, req.Size)
 	}
 }

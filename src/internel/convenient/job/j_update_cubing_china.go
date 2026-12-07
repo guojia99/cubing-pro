@@ -1,161 +1,155 @@
 package job
 
 import (
-	"errors"
+	"cmp"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
-	"strings"
-	"sync"
+	"time"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/system"
 	"github.com/guojia99/cubing-pro/src/robot/qq_bot/Better-Bot-Go/log"
 	"gorm.io/gorm"
 )
 
-const cubingChinaCompsUrl = "https://cubing.com/competition?year=&type=WCA&province=&event=&lang=zh_cn&page=%d"
-const wcaCompsUrl = "https://www.worldcubeassociation.org/competitions/%s"
-const UpdateCubingCompetitionKey = "updateCubingCompetitions_job_key"
+const (
+	cubingChinaCompsURL        = "https://api.cubing.com/competitions"
+	cubingChinaCompsPageSize   = 100
+	UpdateCubingCompetitionKey = "updateCubingCompetitions_job_key"
+)
+
+var cubingAliasNonAlphanumeric = regexp.MustCompile(`[^a-zA-Z0-9]`)
 
 type CubingCompetition struct {
-	ID string `json:"id"` // https://cubing.com/competition/Please-Be-Quiet-Xian-2025 -> Please-Be-Quiet-Xian-2025
-	//Url     string `json:"url"`     // https://cubing.com/competition/Please-Be-Quiet-Xian-2025
-	//WcaUrl  string `json:"wcaUrl"`  // wca
-	WcaID   string `json:"wcaid"`   // 去掉 `-`， PleaseBeQuietXian2025
-	Name    string `json:"name"`    // 2025WCA西安安静赛
-	EnName  string `json:"enName"`  // 英文名
-	City    string `json:"city"`    // 陕西西安
-	Address string `json:"address"` // 莲湖区大寨路19号晶鑫商业广场A座3、4号电梯上3楼
+	ID      string `json:"id"`
+	WcaID   string `json:"wcaid"`
+	Name    string `json:"name"`
+	EnName  string `json:"enName"`
+	City    string `json:"city"`
+	Address string `json:"address"`
 }
 
-func parseCubingCompetition(tr *goquery.Selection) (*CubingCompetition, error) {
-	// 提取所有 td
-	tds := tr.Find("td")
-	if tds.Length() < 5 {
-		return nil, nil // 或返回错误，根据你的需求
-	}
-
-	aTag := tds.Eq(1).Find("a.comp-type-wca")
-	url, exists := aTag.Attr("href")
-	if !exists {
-		return nil, nil
-	}
-
-	name := strings.TrimSpace(aTag.Text())
-
-	province := strings.TrimSpace(tds.Eq(2).Text())
-	city := strings.TrimSpace(tds.Eq(3).Text())
-	address := strings.TrimSpace(tds.Eq(4).Text())
-
-	// 从 URL 中提取 ID: https://cubing.com/competition/Please-Be-Quiet-Xian-2025
-	var id string
-	if strings.HasPrefix(url, "https://cubing.com/competition/") {
-		id = strings.TrimPrefix(url, "https://cubing.com/competition/")
-	} else {
-		id = "" // 或处理错误
-	}
-
-	// 构造 WcaID：移除所有 '-'
-	wcaID := regexp.MustCompile(`[^a-zA-Z0-9]`).ReplaceAllString(id, "")
-	enName := regexp.MustCompile(`[^a-zA-Z0-9]`).ReplaceAllString(id, " ")
-
-	return &CubingCompetition{
-		ID: id,
-		//Url:     url,
-		WcaID: wcaID,
-		//WcaUrl:  fmt.Sprintf(wcaCompsUrl, wcaID),
-		Name:    name,
-		EnName:  enName,
-		City:    province + city,
-		Address: address,
-	}, nil
+type cubingChinaCompetitionPage struct {
+	Data  []cubingChinaAPICompetition `json:"data"`
+	Total int                         `json:"total"`
+	Skip  int                         `json:"skip"`
 }
 
-func getCompetitionWithPage(page int) ([]*CubingCompetition, int, error) {
-	resp, err := http.Get(fmt.Sprintf(cubingChinaCompsUrl, page))
+type cubingChinaAPICompetition struct {
+	Alias            string                   `json:"alias"`
+	WCACompetitionID string                   `json:"wcaCompetitionId"`
+	Name             string                   `json:"name"`
+	NameZh           string                   `json:"nameZh"`
+	Locations        []cubingChinaAPILocation `json:"locations"`
+}
+
+type cubingChinaAPILocation struct {
+	Index        int    `json:"index"`
+	ProvinceName string `json:"provinceName"`
+	CityName     string `json:"cityName"`
+	Venue        string `json:"venue"`
+	VenueZh      string `json:"venueZh"`
+}
+
+func (c cubingChinaAPICompetition) toCompetition() CubingCompetition {
+	competition := CubingCompetition{
+		ID:     c.Alias,
+		WcaID:  c.WCACompetitionID,
+		Name:   cmp.Or(c.NameZh, c.Name),
+		EnName: c.Name,
+	}
+	if competition.WcaID == "" {
+		competition.WcaID = cubingAliasNonAlphanumeric.ReplaceAllString(c.Alias, "")
+	}
+	if len(c.Locations) > 0 {
+		location := slices.MinFunc(c.Locations, func(a, b cubingChinaAPILocation) int {
+			return cmp.Compare(a.Index, b.Index)
+		})
+		competition.City = location.ProvinceName + location.CityName
+		competition.Address = cmp.Or(location.VenueZh, location.Venue)
+	}
+	return competition
+}
+
+func getCubingChinaCompetitionPage(client *http.Client, endpoint string, skip int) (cubingChinaCompetitionPage, error) {
+	var page cubingChinaCompetitionPage
+	req, err := http.NewRequest(http.MethodGet, endpoint, nil)
 	if err != nil {
-		return nil, 0, err
+		return page, err
+	}
+	query := req.URL.Query()
+	query.Set("status", "announced")
+	query.Set("type", "WCA")
+	query.Set("skip", strconv.Itoa(skip))
+	query.Set("take", strconv.Itoa(cubingChinaCompsPageSize))
+	req.URL.RawQuery = query.Encode()
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept-Language", "zh-CN")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return page, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, 0, errors.New(resp.Status)
+		return page, fmt.Errorf("HTTP %s", resp.Status)
 	}
+	if err := json.NewDecoder(resp.Body).Decode(&page); err != nil {
+		return page, fmt.Errorf("decode response: %w", err)
+	}
+	if page.Data == nil || page.Total < 0 || page.Skip != skip {
+		return page, fmt.Errorf("invalid pagination response (skip=%d, total=%d)", page.Skip, page.Total)
+	}
+	return page, nil
+}
 
-	doc, err := goquery.NewDocumentFromReader(resp.Body)
-	if err != nil {
-		return nil, 0, err
+func fetchCubingChinaCompetitions(client *http.Client, endpoint string) ([]CubingCompetition, error) {
+	var competitions []CubingCompetition
+	var total int
+	for {
+		skip := len(competitions)
+		page, err := getCubingChinaCompetitionPage(client, endpoint, skip)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch cubing competitions at skip=%d: %w", skip, err)
+		}
+		if skip == 0 {
+			total = page.Total
+		}
+		if page.Total != total {
+			return nil, fmt.Errorf("cubing competitions total changed at skip=%d: expected %d, got %d", skip, total, page.Total)
+		}
+		if expected := min(cubingChinaCompsPageSize, total-skip); len(page.Data) != expected {
+			return nil, fmt.Errorf("incomplete cubing competitions page at skip=%d: expected %d, got %d", skip, expected, len(page.Data))
+		}
+		for _, competition := range page.Data {
+			competitions = append(competitions, competition.toCompetition())
+		}
+		if len(competitions) == total {
+			return competitions, nil
+		}
 	}
-
-	// 统计
-	var count int
-	summary := doc.Find("#yw1 .summary").Text()
-	if summary == "" {
-		return nil, 0, errors.New("not summary")
-	}
-	re := regexp.MustCompile(`共\s*(\d+)\s*条`)
-	matches := re.FindStringSubmatch(summary)
-	if len(matches) < 2 {
-		return nil, 0, errors.New("not matches summary")
-	}
-	count, _ = strconv.Atoi(matches[1])
-
-	// 比赛数据
-	var out []*CubingCompetition
-	doc.Find("tbody").Each(func(i int, tbody *goquery.Selection) {
-		tbody.Find("tr").Each(func(i int, tr *goquery.Selection) {
-			if tr.Find("a.comp-type-wca").Length() == 0 {
-				return
-			}
-			cc, err2 := parseCubingCompetition(tr)
-			if err2 != nil {
-				return
-			}
-			out = append(out, cc)
-		})
-	})
-	return out, count, nil
 }
 
 type UpdateCubingChinaComps struct {
-	DB  *gorm.DB
-	one sync.Once
+	DB *gorm.DB
 }
 
 func (u *UpdateCubingChinaComps) Name() string { return "UpdateCubingChinaComps" }
 func (u *UpdateCubingChinaComps) Run() error {
-	// 第 1 页：获取数据 + total
-	firstPageComps, total, err := getCompetitionWithPage(1)
+	client := &http.Client{Timeout: 20 * time.Second}
+	competitions, err := fetchCubingChinaCompetitions(client, cubingChinaCompsURL)
 	if err != nil {
-		return fmt.Errorf("failed to fetch page 1: %w", err)
+		return err
 	}
-	if total <= 0 {
+	if len(competitions) == 0 {
 		return nil
 	}
-	perPage := 100
-	totalPages := (total + perPage - 1) / perPage
-
-	allComps := make([]*CubingCompetition, 0, total)
-	allComps = append(allComps, firstPageComps...)
-	for page := 2; page <= totalPages; page++ {
-		comps, _, err := getCompetitionWithPage(page)
-		if err != nil {
-			return fmt.Errorf("failed to fetch page %d: %w", page, err)
-		}
-		if len(comps) == 0 {
-			break
-		}
-		allComps = append(allComps, comps...)
-	}
-
-	if len(allComps) != total {
-		return fmt.Errorf("failed to fetch page %d: too many cubing competitions", total)
-	}
-
-	if err = system.SetKeyJSONValue(u.DB, UpdateCubingCompetitionKey, allComps, "粗饼比赛列表数据"); err != nil {
+	if err := system.SetKeyJSONValue(u.DB, UpdateCubingCompetitionKey, competitions, "粗饼比赛列表数据"); err != nil {
 		return fmt.Errorf("failed to set system key: %w", err)
 	}
-	log.Infof("set cubing system key ok %d", total)
+	log.Infof("set cubing system key ok %d", len(competitions))
 	return nil
 }

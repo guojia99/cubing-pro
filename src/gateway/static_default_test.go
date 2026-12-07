@@ -13,7 +13,6 @@ import (
 
 func TestServeDefaultStatic_nextExport(t *testing.T) {
 	t.Parallel()
-	gin.SetMode(gin.TestMode)
 
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "index.html"), "<html>home</html>")
@@ -40,9 +39,44 @@ func TestServeDefaultStatic_nextExport(t *testing.T) {
 	}
 }
 
+func TestServeDefaultStatic_notFoundPage(t *testing.T) {
+	t.Parallel()
+
+	const errorPage = "<html>找不到页面</html>"
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "404.html"), errorPage)
+	missingPage := "/static?static_tabs=wca_view&wca_tabs=jy_cube_team"
+
+	for _, tt := range []struct {
+		name, method, path, contentType, body string
+	}{
+		{"page", http.MethodGet, missingPage, "text/html; charset=utf-8", errorPage},
+		{"head", http.MethodHead, missingPage, "text/html; charset=utf-8", ""},
+		{"asset", http.MethodGet, "/_next/static/missing.js", "", ""},
+		{"post", http.MethodPost, missingPage, "", ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			ctx, _ := gin.CreateTestContext(w)
+			ctx.Request = httptest.NewRequest(tt.method, tt.path, nil)
+
+			serveDefaultStatic(ctx, configs.GatewayConfig{StaticRoot: root})
+
+			if w.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want 404", w.Code)
+			}
+			if got := w.Header().Get("Content-Type"); got != tt.contentType {
+				t.Errorf("Content-Type = %q, want %q", got, tt.contentType)
+			}
+			if got := w.Body.String(); got != tt.body {
+				t.Errorf("body = %q, want %q", got, tt.body)
+			}
+		})
+	}
+}
+
 func TestServeDefaultStatic_legacySPA(t *testing.T) {
 	t.Parallel()
-	gin.SetMode(gin.TestMode)
 
 	root := t.TempDir()
 	index := filepath.Join(root, "index.html")
@@ -72,7 +106,6 @@ func TestServeDefaultStatic_legacySPA(t *testing.T) {
 
 func TestServeDefaultStatic_dynamicRouteFallback(t *testing.T) {
 	t.Parallel()
-	gin.SetMode(gin.TestMode)
 
 	root := t.TempDir()
 	writeFile(t, filepath.Join(root, "index.html"), "<html>home</html>")
@@ -109,7 +142,6 @@ func TestServeDefaultStatic_dynamicRouteFallback(t *testing.T) {
 
 func TestServeDefaultStatic_percentEncodedPathFallback(t *testing.T) {
 	t.Parallel()
-	gin.SetMode(gin.TestMode)
 
 	root := t.TempDir()
 	skillDir := filepath.Join(root, "other", "kitchen-skills", "advanced", "%E7%B3%96%E8%89%B2%E7%9A%84%E7%82%92%E5%88%B6")

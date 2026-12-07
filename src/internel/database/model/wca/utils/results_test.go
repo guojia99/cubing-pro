@@ -70,7 +70,7 @@ func TestIsBestResult(t *testing.T) {
 				a1:    500356604,
 				a2:    380350302,
 			},
-			want: true,
+			want: false, // 49 points loses to 61, regardless of time.
 		},
 	}
 	for _, tt := range tests {

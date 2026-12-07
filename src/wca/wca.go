@@ -1,6 +1,7 @@
 package wca
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"time"
@@ -68,12 +69,17 @@ type WCA interface {
 
 	ExtendWCA
 
+	GetDiyRankingMembers(ctx context.Context, ids []string) ([]types.Person, error)
+	GetDiyRankingRecords(ctx context.Context, ids, events []string) ([]types.DiyRankingPerson, error)
+	GetDiyRankingResults(ctx context.Context, ids []string, query types.DiyRankingQuery) ([]types.DiyRankingResult, int64, error)
+
 	SyncStatic() error
 }
 
 type wca struct {
-	db     *gorm.DB
-	dbName string
+	db      *gorm.DB
+	dbName  string
+	dbMutex sync.RWMutex
 
 	syncMutex sync.Mutex
 	// 目录结构

@@ -213,7 +213,39 @@ func serveStaticSite(ctx *gin.Context, site configs.StaticSiteConfig) {
 	if tryDynamicRouteFallback(ctx, root, site.DynamicRouteFallbacks) {
 		return
 	}
-	ctx.AbortWithStatus(http.StatusNotFound)
+	serveStaticNotFound(ctx, root)
+}
+
+func serveStaticNotFound(ctx *gin.Context, root string) {
+	method := ctx.Request.Method
+	if method != http.MethodGet && method != http.MethodHead {
+		ctx.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+
+	filename := filepath.Join(root, "404.html")
+	page, err := os.Open(filename)
+	if err != nil {
+		ctx.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+	defer page.Close()
+
+	info, err := page.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+		ctx.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+
+	contentType := contentTypeWithUTF8(filename)
+	if method == http.MethodHead {
+		ctx.Header("Content-Type", contentType)
+		ctx.AbortWithStatus(http.StatusNotFound)
+		return
+	}
+
+	ctx.Abort()
+	ctx.DataFromReader(http.StatusNotFound, info.Size(), contentType, page, nil)
 }
 
 func serveFileWithUTF8(ctx *gin.Context, filePath string) {

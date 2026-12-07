@@ -1,0 +1,118 @@
+package statistics
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/guojia99/cubing-pro/src/internel/convenient/job"
+	"github.com/guojia99/cubing-pro/src/internel/database/model/system"
+	"github.com/guojia99/cubing-pro/src/internel/database/model/user"
+	"github.com/guojia99/cubing-pro/src/internel/svc"
+	"github.com/guojia99/cubing-pro/src/internel/testutil"
+)
+
+func TestDiyRankingManagement(t *testing.T) {
+	db := testutil.OpenMySQL(t)
+	if err := db.AutoMigrate(&system.KeyValue{}, &user.User{}); err != nil {
+		t.Fatal(err)
+	}
+	service := &svc.Svc{DB: db}
+	router := gin.New()
+	router.GET("/boards", GetDiyRankingMaps(service))
+	router.POST("/boards", AddDiyRankingMap(service))
+	router.GET("/boards/:key/persons", GetDiyRankingMapPersons(service))
+	router.POST("/boards/:key", UpdateDiyRankingMapPersons(service))
+	router.DELETE("/boards/:key", DeleteDiyRankingMap(service))
+
+	send := func(method, path, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, r)
+		return response
+	}
+	check := func(method, path, body string, status int) json.RawMessage {
+		t.Helper()
+		w := send(method, path, body)
+		if w.Code != status {
+			t.Fatalf("%s %s: got %d, want %d, body: %s", method, path, w.Code, status, w.Body)
+		}
+		var envelope struct{ Data json.RawMessage }
+		if err := json.Unmarshal(w.Body.Bytes(), &envelope); err != nil {
+			t.Fatal(err)
+		}
+		return envelope.Data
+	}
+
+	if got := check(http.MethodGet, "/boards", "", 200); !bytes.Equal(got, []byte("[]")) {
+		t.Fatalf("empty board list: %s", got)
+	}
+
+	var concurrent sync.WaitGroup
+	for _, key := range []string{"a", "b", "c", "d"} {
+		concurrent.Go(func() {
+			resp := send(http.MethodPost, "/boards", fmt.Sprintf(`{"key":%q,"description":%q}`, key, key))
+			if resp.Code != 200 {
+				t.Errorf("create %s: %d %s", key, resp.Code, resp.Body)
+			}
+		})
+	}
+	concurrent.Wait()
+	var boards []system.KeyValue
+	if err := json.Unmarshal(check(http.MethodGet, "/boards", "", 200), &boards); err != nil || len(boards) != 4 {
+		t.Fatalf("concurrent creates: boards=%+v, err=%v", boards, err)
+	}
+
+	check(http.MethodPost, "/boards", `{"key":"a","description":"duplicate"}`, 409)
+	check(http.MethodPost, "/boards/a", `{"persons":["not-an-id"]}`, 400)
+	check(http.MethodPost, "/boards/a", `{}`, 400)
+	check(http.MethodPost, "/boards/a", `{"persons":["2020aaaa01"," 2020AAAA01 ","2020BBBB01"],"description":"Updated"}`, 200)
+	if got := check(http.MethodGet, "/boards/a/persons", "", 200); string(got) != `["2020AAAA01","2020BBBB01"]` {
+		t.Fatalf("normalized roster = %s", got)
+	}
+	check(http.MethodPost, "/boards/a", `{"persons":[]}`, 200)
+	if got := check(http.MethodGet, "/boards/a/persons", "", 200); string(got) != "[]" {
+		t.Fatalf("cleared roster = %s", got)
+	}
+
+	// A registered automatic board reads account bindings without the legacy job.
+	if err := db.Create(&user.User{Name: "Member", CubeID: "member", WcaID: "2020MMMM01"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	check(http.MethodGet, "/boards/"+job.DiyCubingProKey+"/persons", "", 404)
+	keys, err := diyRankingKeys(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := system.SetKeyJSONValue(db, job.DiyRankingsKey, append(keys, job.DiyCubingProKey), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(http.MethodGet, "/boards/"+job.DiyCubingProKey+"/persons", "", 200); string(got) != `["2020MMMM01"]` {
+		t.Fatalf("site roster = %s", got)
+	}
+	check(http.MethodDelete, "/boards/"+job.DiyCubingProKey, "", 403)
+	check(http.MethodDelete, "/boards/"+job.DiyRankingsKey, "", 403)
+
+	cacheKey := job.DiyRankingsKey + "/a/data"
+	if err := system.SetKeyJSONValue(db, cacheKey, map[string]any{"333": nil}, ""); err != nil {
+		t.Fatal(err)
+	}
+	check(http.MethodDelete, "/boards/a", "", 200)
+	check(http.MethodGet, "/boards/a/persons", "", 404)
+	check(http.MethodPost, "/boards/a", `{"persons":["2020AAAA01"]}`, 404)
+	var remaining int64
+	if err := db.Unscoped().Model(&system.KeyValue{}).Where("id IN ?", []string{"a", cacheKey}).Count(&remaining).Error; err != nil || remaining != 0 {
+		t.Fatalf("deleted rows = %d, err = %v", remaining, err)
+	}
+	check(http.MethodPost, "/boards", `{"key":"a","description":"Recreated"}`, 200)
+	if got := check(http.MethodGet, "/boards/a/persons", "", 200); string(got) != "[]" {
+		t.Fatalf("recreated roster = %s", got)
+	}
+}

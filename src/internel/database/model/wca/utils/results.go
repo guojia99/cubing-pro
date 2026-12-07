@@ -44,10 +44,9 @@ func Get333MBFResult(in int) (solved, attempted int, seconds int, formattedTime 
 	//missed        = MM
 	//solved        = difference + missed
 	//attempted     = solved + missed
-	strIn := strconv.Itoa(in)
-	diff, _ := strconv.Atoi(strIn[:2])
-	miss, _ := strconv.Atoi(strIn[len(strIn)-2:])
-	seconds, _ = strconv.Atoi(strIn[3 : len(strIn)-2])
+	diff := in / 10_000_000
+	miss := in % 100
+	seconds = in / 100 % 100_000
 	//if seconds == 99999 {
 	//	return "unknown"
 	//}

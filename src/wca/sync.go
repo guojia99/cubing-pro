@@ -369,7 +369,9 @@ func (w *wca) sync() error {
 		return fmt.Errorf("get current DB failed: %w", err)
 	}
 
+	w.dbMutex.Lock()
 	w.db = db
+	w.dbMutex.Unlock()
 	w.dbName = dbName
 
 	if err = s.clean(); err != nil {
@@ -413,7 +415,9 @@ func (w *wca) updateDb() {
 		return
 	}
 
+	w.dbMutex.Lock()
 	w.db = db
+	w.dbMutex.Unlock()
 }
 
 func (w *wca) updateDbLoop() {

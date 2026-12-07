@@ -532,12 +532,10 @@ func (w *wca) SearchPlayers(query string) []types.Person {
 	}
 
 	wcaQuery := strings.ToUpper(query)
+	nameQuery := strings.ToLower(query)
 	var out []types.Person
 	for _, p := range allPersons {
-		if strings.Contains(p.WcaID, wcaQuery) {
-			out = append(out, p)
-		}
-		if strings.Contains(p.Name, query) {
+		if strings.Contains(p.WcaID, wcaQuery) || strings.Contains(strings.ToLower(p.Name), nameQuery) {
 			out = append(out, p)
 		}
 	}

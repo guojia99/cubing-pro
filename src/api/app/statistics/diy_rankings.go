@@ -1,214 +1,485 @@
 package statistics
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"path"
-	"sync"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
 	"github.com/guojia99/cubing-pro/src/api/exception"
 	app_utils "github.com/guojia99/cubing-pro/src/api/utils"
 	_interface "github.com/guojia99/cubing-pro/src/internel/convenient/interface"
 	"github.com/guojia99/cubing-pro/src/internel/convenient/job"
-	"github.com/guojia99/cubing-pro/src/internel/database/model/event"
+	basemodel "github.com/guojia99/cubing-pro/src/internel/database/model/base"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/system"
+	user_model "github.com/guojia99/cubing-pro/src/internel/database/model/user"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
+	"github.com/guojia99/cubing-pro/src/wca"
 	"github.com/guojia99/cubing-pro/src/wca/types"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
-var diyRankingLock = sync.Mutex{}
+var (
+	diyRankingPersonPattern = regexp.MustCompile(`^[0-9]{4}[A-Z]{4}[0-9]{2}$`)
+	errDiyRankingExists     = errors.New("榜单标识已被使用")
+)
 
-func GetDiyRankingMaps(svc *svc.Svc) gin.HandlerFunc {
+func diyRankingKeys(db *gorm.DB) ([]string, error) {
+	var registry system.KeyValue
+	err := db.First(&registry, "id = ?", job.DiyRankingsKey).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var keys []string
+	err = json.Unmarshal([]byte(registry.Value), &keys)
+	return keys, err
+}
+
+func lockDiyRankingKeys(tx *gorm.DB) ([]string, error) {
+	registry := system.KeyValue{
+		StringIDModel: basemodel.StringIDModel{ID: job.DiyRankingsKey},
+		Value:         "[]",
+		Description:   "自定义WCAID榜单列表",
+	}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&registry).Error; err != nil {
+		return nil, err
+	}
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&registry).Error; err != nil {
+		return nil, err
+	}
+	var keys []string
+	err := json.Unmarshal([]byte(registry.Value), &keys)
+	return keys, err
+}
+
+func saveDiyRankingKeys(tx *gorm.DB, keys []string) error {
+	data, err := json.Marshal(keys)
+	if err != nil {
+		return err
+	}
+	return tx.Model(&system.KeyValue{}).Where("id = ?", job.DiyRankingsKey).Update("value", string(data)).Error
+}
+
+func diyRankingRoster(db *gorm.DB, key string) ([]string, error) {
+	keys, err := diyRankingKeys(db)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(keys, key) {
+		return nil, gorm.ErrRecordNotFound
+	}
+	if key == job.DiyCubingProKey {
+		return siteRankingRoster(db)
+	}
+
+	var board system.KeyValue
+	if err := db.First(&board, "id = ?", key).Error; err != nil {
+		return nil, err
+	}
+	var ids []string
+	if err := json.Unmarshal([]byte(board.Value), &ids); err != nil {
+		return nil, err
+	}
+	return normalizeDiyRankingRoster(ids), nil
+}
+
+func siteRankingRoster(db *gorm.DB) ([]string, error) {
+	var ids []string
+	if err := db.Model(&user_model.User{}).Distinct("wca_id").Where("wca_id <> ''").Order("wca_id").Pluck("wca_id", &ids).Error; err != nil {
+		return nil, err
+	}
+	return normalizeDiyRankingRoster(ids), nil
+}
+
+func normalizeDiyRankingRoster(ids []string) []string {
+	roster := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		id = strings.ToUpper(strings.TrimSpace(id))
+		if id == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		roster = append(roster, id)
+	}
+	return roster
+}
+
+func readDiyRankingRoster(ctx *gin.Context, service *svc.Svc) ([]string, bool) {
+	ids, err := diyRankingRoster(service.DB.WithContext(ctx), ctx.Param("key"))
+	if err != nil {
+		respondDiyRankingDBError(ctx, err)
+		return nil, false
+	}
+	ctx.Header("Cache-Control", "no-store")
+	return ids, true
+}
+
+func respondDiyRankingDBError(ctx *gin.Context, err error) {
+	switch {
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		exception.ErrResourceNotFound.ResponseWithError(ctx, "榜单不存在")
+	case errors.Is(err, errDiyRankingExists):
+		exception.ErrResourceConflict.ResponseWithError(ctx, err)
+	default:
+		exception.ErrDatabase.ResponseWithError(ctx, err)
+	}
+}
+
+func GetDiyRankingMaps(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var keys []string
-		if err := system.GetKeyJSONValue(svc.DB, job.DiyRankingsKey, &keys); err != nil {
-			exception.ErrUserNotFound.ResponseWithError(ctx, err)
+		db := service.DB.WithContext(ctx)
+		keys, err := diyRankingKeys(db)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
 			return
 		}
+		out := make([]system.KeyValue, 0, len(keys))
+		if len(keys) > 0 {
+			if err := db.Where("id IN ?", keys).Order("created_at, id").Find(&out).Error; err != nil {
+				respondDiyRankingDBError(ctx, err)
+				return
+			}
+		}
 
-		var out []system.KeyValue
-		svc.DB.Where("id in ?", keys).Find(&out)
+		if i := slices.IndexFunc(out, func(board system.KeyValue) bool { return board.ID == job.DiyCubingProKey }); i >= 0 {
+			ids, err := siteRankingRoster(db)
+			if err != nil {
+				respondDiyRankingDBError(ctx, err)
+				return
+			}
+			data, err := json.Marshal(ids)
+			if err != nil {
+				respondDiyRankingDBError(ctx, err)
+				return
+			}
+			out[i].Value = string(data)
+		}
+		ctx.Header("Cache-Control", "no-store")
 		exception.ResponseOK(ctx, out)
 	}
 }
 
 type AddDiyRankingMapReq struct {
 	Key         string `json:"key"`
-	Description string `json:"description"`
+	Description string `json:"description" binding:"required,max=100"`
 }
 
-// AddDiyRankingMap 添加一个 diy key
-func AddDiyRankingMap(svc *svc.Svc) gin.HandlerFunc {
+func protectedDiyRankingKey(key string) bool {
+	return strings.EqualFold(key, job.DiyRankingsKey) || strings.EqualFold(key, job.DiyCubingProKey)
+}
 
+func AddDiyRankingMap(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		diyRankingLock.Lock()
-		defer diyRankingLock.Unlock()
-
 		var req AddDiyRankingMapReq
 		if err := ctx.ShouldBindJSON(&req); err != nil {
 			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
 		}
-		var in interface{}
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &in); err == nil {
-			exception.ErrResultBeUse.ResponseWithError(ctx, fmt.Errorf("资源已存在"))
+		req.Key = strings.TrimSpace(req.Key)
+		req.Description = strings.TrimSpace(req.Description)
+		if req.Key == "" || req.Key == "." || req.Key == ".." || utf8.RuneCountInString(req.Key) > 50 ||
+			strings.ContainsAny(req.Key, `/\`) || strings.ContainsFunc(req.Key, unicode.IsControl) ||
+			protectedDiyRankingKey(req.Key) || req.Description == "" {
+			exception.ErrInvalidInput.ResponseWithError(ctx, "无效的榜单标识或描述")
 			return
 		}
 
-		var diyRankings []string
-		_ = system.GetKeyJSONValue(svc.DB, job.DiyRankingsKey, &diyRankings)
-		diyRankings = append(diyRankings, req.Key)
-		_ = system.SetKeyJSONValue(svc.DB, job.DiyRankingsKey, diyRankings, "")
-		_ = system.SetKeyJSONValue(svc.DB, req.Key, []string{}, req.Description)
+		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			keys, err := lockDiyRankingKeys(tx)
+			if err != nil {
+				return err
+			}
+			var existing system.KeyValue
+			if err := tx.Unscoped().First(&existing, "id = ?", req.Key).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+				if err == nil {
+					return errDiyRankingExists
+				}
+				return err
+			}
+			board := system.KeyValue{StringIDModel: basemodel.StringIDModel{ID: req.Key}, Value: "[]", Description: req.Description}
+			if err := tx.Create(&board).Error; err != nil {
+				return err
+			}
+			if !slices.Contains(keys, req.Key) {
+				keys = append(keys, req.Key)
+			}
+			return saveDiyRankingKeys(tx, keys)
+		})
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
 		exception.ResponseOK(ctx, nil)
 	}
 }
 
 type UpdateDiyRankingMapPersonsReq struct {
-	Key         string   `uri:"key" binding:"required"`
-	Persons     []string `json:"persons"`
-	Description string   `json:"description"`
+	Persons     []string `json:"persons" binding:"required"`
+	Description string   `json:"description" binding:"max=100"`
 }
 
-// UpdateDiyRankingMapPersons 更新列表的名单
-func UpdateDiyRankingMapPersons(svc *svc.Svc) gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		diyRankingLock.Lock()
-		defer diyRankingLock.Unlock()
+func bindDiyRankingPersons(ctx *gin.Context, req *UpdateDiyRankingMapPersonsReq) ([]string, bool) {
+	if err := ctx.ShouldBindJSON(req); err != nil {
+		exception.ErrRequestBinding.ResponseWithError(ctx, err)
+		return nil, false
+	}
+	ids := normalizeDiyRankingRoster(req.Persons)
+	for _, id := range ids {
+		if !diyRankingPersonPattern.MatchString(id) {
+			exception.ErrInvalidInput.ResponseWithError(ctx, fmt.Sprintf("无效的 WCA ID %s", id))
+			return nil, false
+		}
+	}
+	return ids, true
+}
 
+func UpdateDiyRankingMapPersons(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		key := ctx.Param("key")
+		if protectedDiyRankingKey(key) {
+			exception.ErrForbidden.ResponseWithError(ctx, nil)
+			return
+		}
 		var req UpdateDiyRankingMapPersonsReq
-		if err := ctx.ShouldBindUri(&req); err != nil {
-			exception.ErrRequestBinding.ResponseWithError(ctx, err)
+		ids, ok := bindDiyRankingPersons(ctx, &req)
+		if !ok {
 			return
 		}
-		if err := ctx.Bind(&req); err != nil {
-			exception.ErrRequestBinding.ResponseWithError(ctx, err)
-			return
-		}
-		var in []string
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &in); err != nil {
-			exception.ErrResultBeUse.ResponseWithError(ctx, fmt.Errorf("分组不存在"))
-			return
-		}
-		err := system.SetKeyJSONValue(svc.DB, req.Key, req.Persons, req.Description)
+		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			keys, err := lockDiyRankingKeys(tx)
+			if err != nil {
+				return err
+			}
+			if !slices.Contains(keys, key) {
+				return gorm.ErrRecordNotFound
+			}
+			data, err := json.Marshal(ids)
+			if err != nil {
+				return err
+			}
+			updates := map[string]any{"value": string(data)}
+			if description := strings.TrimSpace(req.Description); description != "" {
+				updates["description"] = description
+			}
+			updated := tx.Model(&system.KeyValue{}).Where("id = ?", key).Updates(updates)
+			if updated.Error == nil && updated.RowsAffected == 0 {
+				var board system.KeyValue
+				return tx.First(&board, "id = ?", key).Error
+			}
+			return updated.Error
+		})
 		if err != nil {
-			exception.ErrDatabase.ResponseWithError(ctx, err)
+			respondDiyRankingDBError(ctx, err)
 			return
 		}
 		exception.ResponseOK(ctx, nil)
 	}
 }
 
-type DiyRankingsReq struct {
-	Key string `uri:"key"`
-}
-
-func GetDiyRankingMapPersons(svc *svc.Svc) gin.HandlerFunc {
+func DeleteDiyRankingMap(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var req DiyRankingsReq
-
-		if err := ctx.ShouldBindUri(&req); err != nil {
-			exception.ErrRequestBinding.ResponseWithError(ctx, err)
+		key := ctx.Param("key")
+		if protectedDiyRankingKey(key) {
+			exception.ErrForbidden.ResponseWithError(ctx, nil)
 			return
 		}
 
-		var out []string
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &out); err != nil {
-			exception.ErrUserNotFound.ResponseWithError(ctx, err)
-			return
-		}
-		exception.ResponseOK(ctx, out)
-	}
-}
-
-func DiyRankingsPerson(svc *svc.Svc) gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		var req DiyRankingsReq
-		if err := ctx.BindUri(&req); err != nil {
-			exception.ErrRequestBinding.ResponseWithError(ctx, err)
-			return
-		}
-
-		var wcaids []string
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &wcaids); err != nil {
-			exception.ErrResourceNotFound.ResponseWithError(ctx, err)
-			return
-		}
-
-		var out []types.PersonInfo
-		for _, wcaid := range wcaids {
-			wcaPersons, err := svc.Wca.GetPersonInfo(wcaid)
+		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+			keys, err := lockDiyRankingKeys(tx)
 			if err != nil {
-				continue
+				return err
 			}
-			wcaPersons.PersonalRecords = nil
-
-			out = append(out, wcaPersons)
+			if !slices.Contains(keys, key) {
+				return gorm.ErrRecordNotFound
+			}
+			keys = slices.DeleteFunc(keys, func(id string) bool { return id == key })
+			if err := saveDiyRankingKeys(tx, keys); err != nil {
+				return err
+			}
+			return tx.Unscoped().Where("id IN ?", []string{key, path.Join(job.DiyRankingsKey, key, "data")}).
+				Delete(&system.KeyValue{}).Error
+		})
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
 		}
+		exception.ResponseOK(ctx, nil)
+	}
+}
 
+func LookupDiyRankingPersons(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var req UpdateDiyRankingMapPersonsReq
+		ids, ok := bindDiyRankingPersons(ctx, &req)
+		if !ok {
+			return
+		}
+		members, err := service.Wca.GetDiyRankingMembers(ctx.Request.Context(), ids)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		exception.ResponseOK(ctx, members)
+	}
+}
+
+func GetDiyRankingMapPersons(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if ok {
+			exception.ResponseOK(ctx, ids)
+		}
+	}
+}
+
+func DiyRankingsPerson(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
+			return
+		}
+		out := make([]types.PersonInfo, 0, len(ids))
+		for _, id := range ids {
+			profile, err := service.Wca.GetPersonInfo(id)
+			if err == nil {
+				profile.PersonalRecords = nil
+				out = append(out, profile)
+			}
+		}
 		exception.ResponseOK(ctx, out)
 	}
 }
 
-func DiyRankings(svc *svc.Svc) gin.HandlerFunc {
+func DiyRankingMembers(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var req DiyRankingsReq
-		if err := ctx.BindUri(&req); err != nil {
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
+			return
+		}
+		members, err := service.Wca.GetDiyRankingMembers(ctx.Request.Context(), ids)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		exception.ResponseOK(ctx, members)
+	}
+}
+
+func DiyRankings(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
+			return
+		}
+		events := wca.DiyRankingEvents(nil)
+		people, err := service.Wca.GetDiyRankingRecords(ctx.Request.Context(), ids, events)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		// Keep the original event map response for older clients.
+		out := make(map[string][]job.WcaResult, len(events))
+		for _, event := range events {
+			single := _interface.DiyRankingEventScores(people, event, false)
+			average := _interface.DiyRankingEventScores(people, event, true)
+			rows := make([]job.WcaResult, max(len(single), len(average)))
+			for i, item := range single {
+				rows[i].BestRank, rows[i].BestPersonName, rows[i].BestPersonWCAID = item.Rank, item.Name, item.WcaID
+				rows[i].BestStr = _interface.FormatDiyRankingScore(item.Score, event, false)
+			}
+			for i, item := range average {
+				rows[i].AvgRank, rows[i].AvgPersonName, rows[i].AvgPersonWCAID = item.Rank, item.Name, item.WcaID
+				rows[i].AvgStr = _interface.FormatDiyRankingScore(item.Score, event, true)
+			}
+			out[event] = rows
+		}
+		exception.ResponseOK(ctx, out)
+	}
+}
+
+func DiyRankingResults(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var req types.DiyRankingQuery
+		if err := ctx.ShouldBindJSON(&req); err != nil {
 			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
 		}
-
-		dataKey := path.Join(job.DiyRankingsKey, req.Key, "data")
-		var data interface{}
-		if err := system.GetKeyJSONValue(svc.DB, dataKey, &data); err != nil {
-			exception.ErrResourceNotFound.ResponseWithError(ctx, err)
+		if len(wca.DiyRankingEvents([]string{req.Event})) == 0 {
+			exception.ErrInvalidInput.ResponseWithError(ctx, "无效的 WCA 项目")
 			return
 		}
-		exception.ResponseOK(ctx, data)
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
+			return
+		}
+		items, total, err := service.Wca.GetDiyRankingResults(ctx.Request.Context(), ids, req)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		exception.ResponseOK(ctx, app_utils.GenerallyListResp{Items: items, Total: total})
 	}
 }
 
 type DiyRankingSorReq struct {
-	DiyRankingsReq
 	KinChReq
-
-	WithSingle bool `form:"withSingle" json:"withSingle" query:"withSingle"`
-	WithAvg    bool `form:"withAvg" json:"withAvg" query:"withAvg"`
+	WithSingle bool `form:"withSingle" json:"withSingle"`
+	WithAvg    bool `form:"withAvg" json:"withAvg"`
 }
 
-func DiyRankingSor(svc *svc.Svc) gin.HandlerFunc {
+func DiyRankingSor(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		var req DiyRankingSorReq
-		if err := app_utils.BindAll(ctx, &req); err != nil {
+		if err := ctx.ShouldBindQuery(&req); err != nil {
+			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
 		}
-
-		opt := _interface.SelectSorWithWcaIDsOption{
-			Events:     req.Events,
-			WithSingle: req.WithSingle,
-			WithAvg:    req.WithAvg,
-		}
-		if !opt.WithSingle && !opt.WithAvg {
-			opt.WithAvg = true
-		}
-		if len(opt.Events) == 0 {
-			var allWcaEvents []event.Event
-			svc.DB.Where("is_wca = ?", true).Find(&allWcaEvents)
-			for _, ev := range allWcaEvents {
-				opt.Events = append(opt.Events, ev.ID)
+		if ctx.Request.ContentLength != 0 {
+			if err := ctx.ShouldBind(&req); err != nil {
+				exception.ErrRequestBinding.ResponseWithError(ctx, err)
+				return
 			}
 		}
-
-		var wcaIds []string
-		if err := system.GetKeyJSONValue(svc.DB, req.Key, &wcaIds); err != nil {
-			exception.ErrResourceNotFound.ResponseWithError(ctx, err)
+		ids, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
 			return
 		}
-
-		result, total := svc.Cov.SelectSorWithWcaIDs(wcaIds, req.Page, req.Size, opt)
-		exception.ResponseOK(ctx, app_utils.GenerallyListResp{
-			Items: result,
-			Total: int64(total),
-		})
+		opt := _interface.SelectSorWithWcaIDsOption{
+			Events:     wca.DiyRankingEvents(req.Events),
+			WithSingle: req.WithSingle,
+			WithAvg:    req.WithAvg || !req.WithSingle,
+		}
+		people, err := service.Wca.GetDiyRankingRecords(ctx.Request.Context(), ids, opt.Events)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		respondDiyRankingPage(ctx, _interface.DiyRankingSor(people, opt), req.Page, req.Size)
 	}
+}
+
+func respondDiyRankingPage[T any](ctx *gin.Context, rows []T, page, size int) {
+	if size <= 0 {
+		size = 50
+	}
+	size = min(size, 1000)
+	page = max(1, page)
+	total := len(rows)
+	items := []T{}
+	if total > 0 && page-1 <= (total-1)/size {
+		start := (page - 1) * size
+		items = rows[start:min(start+size, total)]
+	}
+	exception.ResponseOK(ctx, app_utils.GenerallyListResp{Items: items, Total: int64(total)})
 }

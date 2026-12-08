@@ -24,6 +24,13 @@ func StaticRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		diyStatic.POST("/diy_rankings/:key/kinch", statistics.DiyRankingsKinch(svc)) // 自定义版单kinch
 		diyStatic.Any("/diy_rankings/:key/sor", statistics.DiyRankingSor(svc))       // sor 排名
 		diyStatic.POST("/diy_rankings/:key/results", statistics.DiyRankingResults(svc))
+		diyStatic.GET("/diy_rankings/:key/stats", statistics.DiyRankingStats(svc))
+		diyStatic.GET("/diy_rankings/:key/coverage", statistics.DiyRankingCoverage(svc))
+		diyStatic.GET("/diy_rankings/:key/record_summary", statistics.DiyRankingRecordSummary(svc))
+		diyStatic.GET("/diy_rankings/:key/record_history", statistics.DiyRankingRecordHistory(svc))
+		diyStatic.GET("/diy_rankings/:key/podium_standings", statistics.DiyRankingPodiums(svc, true))
+		diyStatic.GET("/diy_rankings/:key/podiums", statistics.DiyRankingPodiums(svc, false))
+		diyStatic.GET("/diy_rankings/:key/monthly_trend", statistics.DiyRankingMonthlyTrend(svc))
 
 		diyStatic.GET("/diy_rankings", statistics.GetDiyRankingMaps(svc))
 

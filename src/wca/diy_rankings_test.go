@@ -133,4 +133,17 @@ func TestDiyRankingQueries(t *testing.T) {
 	}
 	check(types.DiyRankingQuery{Event: "333mbf", Scope: "best"}, 2, []int{1, 2}, []int{800200003, 800200004})
 	check(types.DiyRankingQuery{Event: "333mbf", Scope: "best", Average: true}, 0, nil, nil)
+
+	lookup := types.DiyRankingQuery{Event: "333", Scope: "best", WcaID: " 2020bbbb01 "}
+	check(lookup, 1, []int{5}, []int{800})
+	lookup.Scope = "first_competition"
+	check(lookup, 1, []int{2}, []int{800})
+	lookup.Scope, lookup.Size = "all", 1
+	check(lookup, 2, []int{7}, []int{800})
+	lookup.Page = 2
+	check(lookup, 2, []int{9}, []int{850})
+	lookup.Page = 3
+	check(lookup, 2, nil, nil)
+	lookup.WcaID = outside
+	check(lookup, 0, nil, nil)
 }

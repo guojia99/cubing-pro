@@ -116,7 +116,7 @@ func normalizeDiyRankingRoster(ids []string) []string {
 }
 
 func readDiyRankingRoster(ctx *gin.Context, service *svc.Svc) ([]string, bool) {
-	ids, err := diyRankingRoster(service.DB.WithContext(ctx), ctx.Param("key"))
+	ids, err := diyRankingRoster(service.DB.WithContext(ctx.Request.Context()), ctx.Param("key"))
 	if err != nil {
 		respondDiyRankingDBError(ctx, err)
 		return nil, false
@@ -138,7 +138,7 @@ func respondDiyRankingDBError(ctx *gin.Context, err error) {
 
 func GetDiyRankingMaps(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		db := service.DB.WithContext(ctx)
+		db := service.DB.WithContext(ctx.Request.Context())
 		keys, err := diyRankingKeys(db)
 		if err != nil {
 			respondDiyRankingDBError(ctx, err)
@@ -195,7 +195,7 @@ func AddDiyRankingMap(service *svc.Svc) gin.HandlerFunc {
 			return
 		}
 
-		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := service.DB.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
 			keys, err := lockDiyRankingKeys(tx)
 			if err != nil {
 				return err
@@ -256,7 +256,7 @@ func UpdateDiyRankingMapPersons(service *svc.Svc) gin.HandlerFunc {
 		if !ok {
 			return
 		}
-		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := service.DB.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
 			keys, err := lockDiyRankingKeys(tx)
 			if err != nil {
 				return err
@@ -295,7 +295,7 @@ func DeleteDiyRankingMap(service *svc.Svc) gin.HandlerFunc {
 			return
 		}
 
-		err := service.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := service.DB.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
 			keys, err := lockDiyRankingKeys(tx)
 			if err != nil {
 				return err
@@ -432,15 +432,26 @@ func DiyRankingResults(service *svc.Svc) gin.HandlerFunc {
 	}
 }
 
-type DiyRankingSorReq struct {
-	KinChReq
+type diyRankingPageReq struct {
+	Page  int    `form:"page" json:"page"`
+	Size  int    `form:"size" json:"size"`
+	WcaID string `form:"wca_id" json:"wca_id"`
+}
+
+type diyRankingEventsReq struct {
+	diyRankingPageReq
+	Events []string `form:"events" json:"events"`
+}
+
+type diyRankingSorReq struct {
+	diyRankingEventsReq
 	WithSingle bool `form:"withSingle" json:"withSingle"`
 	WithAvg    bool `form:"withAvg" json:"withAvg"`
 }
 
 func DiyRankingSor(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var req DiyRankingSorReq
+		var req diyRankingSorReq
 		if err := ctx.ShouldBindQuery(&req); err != nil {
 			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
@@ -465,16 +476,20 @@ func DiyRankingSor(service *svc.Svc) gin.HandlerFunc {
 			respondDiyRankingDBError(ctx, err)
 			return
 		}
-		respondDiyRankingPage(ctx, _interface.DiyRankingSor(people, opt), req.Page, req.Size)
+		respondDiyRankingPage(ctx, _interface.DiyRankingSor(people, opt), req.diyRankingPageReq, func(row _interface.SorResult) string { return row.WcaID })
 	}
 }
 
-func respondDiyRankingPage[T any](ctx *gin.Context, rows []T, page, size int) {
+func respondDiyRankingPage[T any](ctx *gin.Context, rows []T, req diyRankingPageReq, getID func(T) string) {
+	if id := strings.ToUpper(strings.TrimSpace(req.WcaID)); id != "" {
+		rows = slices.DeleteFunc(slices.Clone(rows), func(row T) bool { return getID(row) != id })
+	}
+	size := req.Size
 	if size <= 0 {
-		size = 50
+		size = types.DefaultDiyRankingPageSize
 	}
 	size = min(size, 1000)
-	page = max(1, page)
+	page := max(1, req.Page)
 	total := len(rows)
 	items := []T{}
 	if total > 0 && page-1 <= (total-1)/size {

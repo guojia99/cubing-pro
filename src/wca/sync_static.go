@@ -49,5 +49,5 @@ func (s *syncer) syncStatics() error {
 		}
 		s.db.Save(st)
 	}
-	return nil
+	return ensureDiyRankingMonthlyIndex(s.db)
 }

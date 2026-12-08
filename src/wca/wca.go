@@ -72,6 +72,11 @@ type WCA interface {
 	GetDiyRankingMembers(ctx context.Context, ids []string) ([]types.Person, error)
 	GetDiyRankingRecords(ctx context.Context, ids, events []string) ([]types.DiyRankingPerson, error)
 	GetDiyRankingResults(ctx context.Context, ids []string, query types.DiyRankingQuery) ([]types.DiyRankingResult, int64, error)
+	GetDiyRankingRecordHistory(ctx context.Context, ids []string, event string, average bool) ([]types.DiyRankingHistoricRecord, error)
+	GetDiyRankingRecordSummary(ctx context.Context, ids []string) ([]types.DiyRankingRecordSummary, error)
+	GetDiyRankingPodiumStandings(ctx context.Context, ids []string, query types.DiyRankingPodiumQuery) ([]types.DiyRankingPodiumStanding, error)
+	GetDiyRankingPodiumResults(ctx context.Context, ids []string, query types.DiyRankingPodiumQuery) ([]types.DiyRankingPodiumResult, int64, error)
+	GetDiyRankingMonthlyTrend(ctx context.Context, ids []string, event string, average bool) ([]types.DiyRankingMonthlyPoint, error)
 
 	SyncStatic() error
 }

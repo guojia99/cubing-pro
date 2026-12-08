@@ -65,7 +65,7 @@ func SeniorKinCh(svc *svc.Svc) gin.HandlerFunc {
 
 func DiyRankingsKinch(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		var req KinChReq
+		var req diyRankingEventsReq
 		if err := ctx.ShouldBindQuery(&req); err != nil {
 			exception.ErrRequestBinding.ResponseWithError(ctx, err)
 			return
@@ -86,6 +86,6 @@ func DiyRankingsKinch(service *svc.Svc) gin.HandlerFunc {
 			respondDiyRankingDBError(ctx, err)
 			return
 		}
-		respondDiyRankingPage(ctx, _interface.DiyRankingKinch(people, events), req.Page, req.Size)
+		respondDiyRankingPage(ctx, _interface.DiyRankingKinch(people, events), req.diyRankingPageReq, func(row _interface.KinChSorResult) string { return row.WcaID })
 	}
 }

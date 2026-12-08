@@ -13,6 +13,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/api/app/organizers/org_mid"
 	"github.com/guojia99/cubing-pro/src/api/app/other_link"
 	posts "github.com/guojia99/cubing-pro/src/api/app/post"
+	"github.com/guojia99/cubing-pro/src/api/app/servermonitor"
 	"github.com/guojia99/cubing-pro/src/api/app/siteannouncement"
 	systemResults "github.com/guojia99/cubing-pro/src/api/app/systemResult"
 	"github.com/guojia99/cubing-pro/src/api/app/users"
@@ -39,6 +40,11 @@ func AdminRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		middleware.CheckAuthMiddlewareFunc(user2.AuthSuperAdmin),
 		middleware.RateLimitMiddleware(60, time.Second),
 	)
+	if svc.ServerMonitor != nil {
+		monitor := superAdmin.Group("/server-monitor")
+		monitor.GET("/current", servermonitor.Current(svc.ServerMonitor))
+		monitor.GET("/history", servermonitor.History(svc.ServerMonitor))
+	}
 
 	//// 角色管理
 	//userRole := admin.Group("/user_role").Use(middleware.JWT().MiddlewareFunc()) // todo 权限控制

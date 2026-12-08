@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/guojia99/cubing-pro/src/wca/types"
 	"gorm.io/gorm"
@@ -114,6 +115,10 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 	if len(ids) == 0 || (query.Event == "333mbf" && query.Average) {
 		return items, 0, nil
 	}
+	playerID := strings.ToUpper(strings.TrimSpace(query.WcaID))
+	if playerID != "" && !slices.Contains(ids, playerID) {
+		return items, 0, nil
+	}
 	db := w.currentDB()
 	if db == nil {
 		return nil, 0, errors.New("WCA database unavailable")
@@ -121,9 +126,10 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 	db = db.WithContext(ctx)
 	page := max(1, query.Page)
 	size := query.Size
-	if size <= 0 || size > 100 {
-		size = 50
+	if size <= 0 {
+		size = types.DefaultDiyRankingPageSize
 	}
+	size = min(size, 100)
 
 	metric := "r.best"
 	if query.Average {
@@ -156,11 +162,19 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 	}
 
 	// WCA stores valid results (including multi-blind tiebreaks) in ascending rank order.
-	ranked := db.Table("(?) AS eligible", eligible).
-		Select("eligible.*, RANK() OVER (ORDER BY score) AS place, COUNT(*) OVER () AS total")
+	rankColumns := "eligible.*, RANK() OVER (ORDER BY score) AS place"
+	if playerID == "" {
+		rankColumns += ", COUNT(*) OVER () AS total"
+	}
+	ranked := db.Table("(?) AS eligible", eligible).Select(rankColumns)
+	paged := db.Table("(?) AS ranked", ranked)
+	if playerID != "" {
+		// Apply the lookup after ranking, so the selected rows keep their group ranks.
+		paged = paged.Select("ranked.*, COUNT(*) OVER () AS total").Where("person_id = ?", playerID)
+	}
 	// Clamp the offset calculation so oversized pages can't wrap around.
 	offset := min(page-1, math.MaxInt/size) * size
-	paged := db.Table("(?) AS ranked", ranked).Order("place, person_id, id").Offset(offset).Limit(size)
+	paged = paged.Order("place, person_id, id").Offset(offset).Limit(size)
 	result := db.Table("(?) AS ranked", paged).
 		Select("ranked.*, ranked.place AS `rank`, COALESCE(p.name, ranked.person_name, '') AS name, c.name AS competition_name, c.year, c.month, c.day").
 		Joins("LEFT JOIN persons AS p ON p.wca_id = ranked.person_id AND p.sub_id = 1").
@@ -177,7 +191,11 @@ func (w *wca) GetDiyRankingResults(ctx context.Context, ids []string, query type
 	if len(rows) == 0 {
 		var total int64
 		if page > 1 {
-			if err := db.Table("(?) AS eligible", eligible).Count(&total).Error; err != nil {
+			count := db.Table("(?) AS eligible", eligible)
+			if playerID != "" {
+				count = count.Where("person_id = ?", playerID)
+			}
+			if err := count.Count(&total).Error; err != nil {
 				return nil, 0, err
 			}
 		}

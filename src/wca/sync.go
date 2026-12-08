@@ -399,6 +399,15 @@ func (w *wca) syncLoop() {
 		}
 	}
 }
+
+// CurrentDatabase returns the active WCA database, which can change after a sync.
+func CurrentDatabase(client WCA) *gorm.DB {
+	if w, ok := client.(*wca); ok && w != nil {
+		return w.currentDB()
+	}
+	return nil
+}
+
 func (w *wca) updateDb() {
 	txtPath := filepath.Join(w.dbPath, "wca.txt")
 	wcaDbStr, err := os.ReadFile(txtPath)
@@ -418,6 +427,11 @@ func (w *wca) updateDb() {
 	w.dbMutex.Lock()
 	w.db = db
 	w.dbMutex.Unlock()
+	go func() {
+		if err := ensureDiyRankingMonthlyIndex(db); err != nil {
+			log.Printf("failed to add DIY monthly snapshot index: %v", err)
+		}
+	}()
 }
 
 func (w *wca) updateDbLoop() {

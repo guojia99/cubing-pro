@@ -12,6 +12,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/configs"
 	"github.com/guojia99/cubing-pro/src/internel/convenient"
 	"github.com/guojia99/cubing-pro/src/internel/scramble"
+	"github.com/guojia99/cubing-pro/src/internel/servermonitor"
 	"github.com/guojia99/cubing-pro/src/wca"
 
 	"github.com/patrickmn/go-cache"
@@ -25,7 +26,8 @@ type Svc struct {
 	Cov      convenient.ConvenientI
 	Scramble scramble.Scramble
 
-	Wca wca.WCA
+	Wca           wca.WCA
+	ServerMonitor *servermonitor.Monitor
 }
 
 func NewAPISvc(file string, job bool, syncWca bool, scr bool) (*Svc, error) {

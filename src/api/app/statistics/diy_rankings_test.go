@@ -2,6 +2,7 @@ package statistics
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -16,6 +17,8 @@ import (
 	"github.com/guojia99/cubing-pro/src/internel/database/model/user"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
+	"github.com/guojia99/cubing-pro/src/wca"
+	"github.com/guojia99/cubing-pro/src/wca/types"
 )
 
 func TestDiyRankingManagement(t *testing.T) {
@@ -115,4 +118,68 @@ func TestDiyRankingManagement(t *testing.T) {
 	if got := check(http.MethodGet, "/boards/a/persons", "", 200); string(got) != "[]" {
 		t.Fatalf("recreated roster = %s", got)
 	}
+}
+
+type diyRankingRecordsFixture struct{ wca.WCA }
+
+func (diyRankingRecordsFixture) GetDiyRankingRecords(_ context.Context, ids, _ []string) ([]types.DiyRankingPerson, error) {
+	people := make([]types.DiyRankingPerson, len(ids))
+	for i, id := range ids {
+		people[i] = types.DiyRankingPerson{
+			Person: types.Person{WcaID: id},
+			Records: map[string]types.DiyRankingRecord{
+				"333": {Single: 800 + i, Average: 1100 + i},
+			},
+		}
+	}
+	return people, nil
+}
+
+func TestDiyRankingPlayerLookupAndPagination(t *testing.T) {
+	db := testutil.OpenMySQL(t)
+	if err := db.AutoMigrate(&system.KeyValue{}); err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]string, 105)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("2020TES%c%02d", 'A'+i/99, i%99+1)
+	}
+	if err := system.SetKeyJSONValue(db, job.DiyRankingsKey, []string{"a"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := system.SetKeyJSONValue(db, "a", ids, "Fixture board"); err != nil {
+		t.Fatal(err)
+	}
+	service := &svc.Svc{DB: db, Wca: diyRankingRecordsFixture{}}
+	router := gin.New()
+	router.POST("/boards/:key/kinch", DiyRankingsKinch(service))
+	router.GET("/boards/:key/sor", DiyRankingSor(service))
+	router.GET("/boards/:key/coverage", DiyRankingCoverage(service))
+	check := func(method, path, body string, count, total, firstRank int) {
+		t.Helper()
+		r := httptest.NewRequest(method, "/boards/a"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, r)
+		var payload struct {
+			Data struct {
+				Total int
+				Items []struct{ Rank int }
+			}
+		}
+		if err := json.Unmarshal(response.Body.Bytes(), &payload); err != nil || response.Code != 200 {
+			t.Fatalf("%s %s: status=%d, body=%s, err=%v", method, path, response.Code, response.Body, err)
+		}
+		data := payload.Data
+		if data.Total != total || len(data.Items) != count || (count > 0 && data.Items[0].Rank != firstRank) {
+			t.Fatalf("%s %s: data=%+v, want %d items, total %d and first rank %d", method, path, data, count, total, firstRank)
+		}
+	}
+	check(http.MethodPost, "/kinch", `{"events":["333"]}`, 100, 105, 1)
+	check(http.MethodPost, "/kinch", `{"events":["333"],"page":3,"size":50}`, 5, 105, 101)
+	id := strings.ToLower(ids[102])
+	check(http.MethodPost, "/kinch", fmt.Sprintf(`{"events":["333"],"wca_id":%q}`, id), 1, 1, 103)
+	check(http.MethodGet, "/sor?events=333&withSingle=true&wca_id="+id, "", 1, 1, 103)
+	check(http.MethodGet, "/coverage?page=3&size=50", "", 5, 105, 1)
+	check(http.MethodGet, "/coverage?wca_id="+id, "", 1, 1, 1)
 }

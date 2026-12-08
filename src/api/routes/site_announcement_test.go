@@ -13,6 +13,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/api/middleware"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/system"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/user"
+	"github.com/guojia99/cubing-pro/src/internel/servermonitor"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
 )
@@ -37,6 +38,11 @@ func TestSiteAnnouncementRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	service := &svc.Svc{DB: db}
+	monitor, err := servermonitor.New(db, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.ServerMonitor = monitor
 	jwt := middleware.InitJWT(service)
 	middleware.InitCheckAuth(service)
 	router := gin.New()
@@ -87,6 +93,25 @@ func TestSiteAnnouncementRoutes(t *testing.T) {
 		}
 		return envelope.Data
 	}
+	t.Run("server monitor requires super administrator", func(t *testing.T) {
+		const path = "/admin/server-monitor"
+		for _, endpoint := range []string{"/current", "/history"} {
+			request(http.MethodGet, path+endpoint, "", "", http.StatusUnauthorized)
+			request(http.MethodGet, path+endpoint, "", ordinary, http.StatusUnauthorized)
+		}
+		var current servermonitor.Current
+		if err := json.Unmarshal(request(http.MethodGet, path+"/current", "", admin, http.StatusOK), &current); err != nil ||
+			current.Hostname == "" || current.SampledAt.IsZero() || current.LogicalCPUs < 1 || current.Disks == nil ||
+			current.BusinessDatabase == nil || current.BusinessDatabase.SizeBytes == nil || current.WCADatabase != nil {
+			t.Fatalf("invalid current metrics: %+v, %v", current, err)
+		}
+		request(http.MethodGet, path+"/history?range=15d", "", admin, http.StatusBadRequest)
+		var history servermonitor.History
+		if err := json.Unmarshal(request(http.MethodGet, path+"/history?range=14d", "", admin, http.StatusOK), &history); err != nil ||
+			history.Hostname != current.Hostname || history.To.Sub(history.From) != servermonitor.Retention || history.Samples == nil || len(history.Samples) != 0 {
+			t.Fatalf("invalid empty history: %+v, %v", history, err)
+		}
+	})
 	adminMutation := func(method, id, body string) announcementResponse {
 		t.Helper()
 		path := announcementAdmin

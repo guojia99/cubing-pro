@@ -1,5 +1,7 @@
 package types
 
+const DefaultDiyRankingPageSize = 100
+
 type DiyRankingRecord struct {
 	Single  int
 	Average int
@@ -16,6 +18,7 @@ type DiyRankingQuery struct {
 	Scope   string `json:"scope" binding:"omitempty,oneof=all best first_competition"`
 	Page    int    `json:"page"`
 	Size    int    `json:"size"`
+	WcaID   string `json:"wca_id"`
 }
 
 type DiyRankingResult struct {

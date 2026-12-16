@@ -28,6 +28,7 @@ const MaxKVLength = 1024 * 1024 * 2 // 2MB
 var WhitelistKeys = []string{
 	"blind_tightening_assistant", // 盲拧助手
 	"algorithm_config",           // 公式库配置
+	"csp_practice_config",        // CSP 练习器配置，不含训练记录与熟练度
 	"website_ui_config",          // 网页 UI 配置（推荐）
 	"websize_ui_config",          // 历史拼写，兼容旧数据
 	"group_timer_ui_config",      // 计时器配置

@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"slices"
 	"strings"
 	"time"
@@ -254,9 +256,35 @@ func (w *wca) GetDiyRankingMonthlyTrend(ctx context.Context, ids []string, event
 	ids = slices.Compact(ids)
 	// A database switch or roster edit must bypass results from the previous dataset.
 	key := fmt.Sprintf("DiyRankingMonthlyTrend:%p:%s:%t:%x", db, event, average, sha256.Sum256([]byte(strings.Join(ids, ","))))
-	if w.cache != nil {
-		if cached, ok := w.cache.Get(key); ok {
-			return slices.Clone(cached.([]types.DiyRankingMonthlyPoint)), nil
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if w.cache != nil {
+			if cached, ok := w.cache.Get(key); ok {
+				return slices.Clone(cached.([]types.DiyRankingMonthlyPoint)), nil
+			}
+		}
+		done := make(chan struct{})
+		pending, loaded := w.monthlyQueries.LoadOrStore(key, done)
+		if !loaded {
+			defer func() {
+				w.monthlyQueries.Delete(key)
+				close(done)
+			}()
+			// The previous query may have filled the cache between lookup and ownership.
+			if w.cache != nil {
+				if cached, ok := w.cache.Get(key); ok {
+					return slices.Clone(cached.([]types.DiyRankingMonthlyPoint)), nil
+				}
+			}
+			break
+		}
+		// Each waiter can cancel independently. Failed queries leave the next caller free to retry.
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-pending.(chan struct{}):
 		}
 	}
 	metric := "single"
@@ -301,16 +329,60 @@ func (w *wca) GetDiyRankingMonthlyTrend(ctx context.Context, ids []string, event
 const diyRankingMonthlySnapshotIndex = "idx_diy_monthly_snapshot"
 
 func ensureDiyRankingMonthlyIndex(db *gorm.DB) error {
-	migrator := db.Migrator()
-	if !migrator.HasTable(&types.StaticWithTimerRank{}) || migrator.HasIndex(&types.StaticWithTimerRank{}, diyRankingMonthlySnapshotIndex) {
+	// Named locks are connection-scoped and coordinate API, gateway, robot and sync processes.
+	return db.Connection(func(conn *gorm.DB) error {
+		conn = conn.Session(&gorm.Session{NewDB: true})
+		var database string
+		if err := conn.Raw("SELECT DATABASE()").Scan(&database).Error; err != nil {
+			return err
+		}
+		databaseHash := sha256.Sum256([]byte(database))
+		lockName := fmt.Sprintf("diy_monthly:%x", databaseHash[:16])
+		var acquired sql.NullInt64
+		if err := conn.Raw("SELECT GET_LOCK(?, 0)", lockName).Scan(&acquired).Error; err != nil {
+			return err
+		}
+		if !acquired.Valid {
+			return fmt.Errorf("failed to acquire DIY monthly snapshot index lock for %s", database)
+		}
+		if acquired.Int64 != 1 {
+			log.Printf("DIY monthly snapshot index maintenance already running for database %s", database)
+			return nil
+		}
+		defer func() {
+			if err := conn.Exec("DO RELEASE_LOCK(?)", lockName).Error; err != nil {
+				log.Printf("failed to release DIY monthly snapshot index lock for database %s: %v", database, err)
+			}
+		}()
+
+		migrator := conn.Migrator()
+		if !migrator.HasTable(&types.StaticWithTimerRank{}) || migrator.HasIndex(&types.StaticWithTimerRank{}, diyRankingMonthlySnapshotIndex) {
+			return nil
+		}
+		started := time.Now()
+		log.Printf("creating DIY monthly snapshot index %s in database %s", diyRankingMonthlySnapshotIndex, database)
+		err := conn.Exec("CREATE INDEX " + diyRankingMonthlySnapshotIndex + ` ON static_with_timer_ranks
+			(wca_id, event_id, year, month, week, single, average) ALGORITHM=INPLACE LOCK=NONE`).Error
+		var mysqlErr *drivermysql.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1061 {
+			// An older service or manual migration may have created the same index.
+			err = nil
+		}
+		if err != nil {
+			return fmt.Errorf("create DIY monthly snapshot index in database %s after %v: %w", database, time.Since(started), err)
+		}
+		log.Printf("DIY monthly snapshot index ready in database %s after %v", database, time.Since(started))
 		return nil
+	})
+}
+
+func (w *wca) maintainDiyRankingMonthlyIndex(db *gorm.DB, retryInterval time.Duration) {
+	for db == w.currentDB() {
+		if err := ensureDiyRankingMonthlyIndex(db); err != nil {
+			log.Printf("failed to add DIY monthly snapshot index, retrying in %v: %v", retryInterval, err)
+		} else if db.Migrator().HasIndex(&types.StaticWithTimerRank{}, diyRankingMonthlySnapshotIndex) {
+			return
+		}
+		time.Sleep(retryInterval)
 	}
-	err := db.Exec("CREATE INDEX " + diyRankingMonthlySnapshotIndex + ` ON static_with_timer_ranks
-		(wca_id, event_id, year, month, week, single, average) ALGORITHM=INPLACE LOCK=NONE`).Error
-	var mysqlErr *drivermysql.MySQLError
-	if errors.As(err, &mysqlErr) && mysqlErr.Number == 1061 {
-		// Another process can finish installing the same index after the existence check.
-		return nil
-	}
-	return err
 }

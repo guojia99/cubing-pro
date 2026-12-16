@@ -96,7 +96,8 @@ type wca struct {
 	syncPath string
 	dbURL    string
 
-	cache *cache.Cache
+	cache          *cache.Cache
+	monthlyQueries sync.Map
 }
 
 func (w *wca) SyncStatic() error {

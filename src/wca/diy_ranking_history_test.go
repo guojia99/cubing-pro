@@ -15,6 +15,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/wca/types"
 	"github.com/patrickmn/go-cache"
 	"gorm.io/gorm"
+	"gorm.io/gorm/callbacks"
 )
 
 func TestDiyRankingHistoryQueries(t *testing.T) {
@@ -244,15 +245,47 @@ func TestDiyRankingMonthlyIndex(t *testing.T) {
 		t.Fatalf("legacy query=%s", query)
 	}
 
-	var group sync.WaitGroup
-	for i := 0; i < 2; i++ {
-		group.Go(func() {
-			if err := ensureDiyRankingMonthlyIndex(db); err != nil {
-				t.Error(err)
+	var creates atomic.Int64
+	started, release := make(chan struct{}), make(chan struct{})
+	var releaseOnce sync.Once
+	unblock := func() { releaseOnce.Do(func() { close(release) }) }
+	defer unblock()
+	if err := db.Callback().Raw().Before("gorm:raw").Register("test:monthly_index_creation", func(tx *gorm.DB) {
+		if strings.HasPrefix(tx.Statement.SQL.String(), "CREATE INDEX "+diyRankingMonthlySnapshotIndex) {
+			if creates.Add(1) == 1 {
+				close(started)
+				<-release
 			}
-		})
+		}
+	}); err != nil {
+		t.Fatal(err)
 	}
-	group.Wait()
+	creator := make(chan error, 1)
+	go func() { creator <- ensureDiyRankingMonthlyIndex(db) }()
+	select {
+	case <-started:
+	case err := <-creator:
+		t.Fatalf("index creation returned before DDL started: %v", err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("index creation did not start")
+	}
+	otherProcess := make(chan error, 1)
+	go func() { otherProcess <- ensureDiyRankingMonthlyIndex(db) }()
+	select {
+	case err := <-otherProcess:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("another connection must skip DDL while the index lock is held")
+	}
+	unblock()
+	if err := <-creator; err != nil {
+		t.Fatal(err)
+	}
+	if creates.Load() != 1 {
+		t.Fatalf("concurrent index creations=%d", creates.Load())
+	}
 	if err := ensureDiyRankingMonthlyIndex(db); err != nil {
 		t.Fatal(err)
 	}
@@ -291,6 +324,59 @@ func TestDiyRankingMonthlyIndex(t *testing.T) {
 	}
 	if !foundLookup {
 		t.Fatalf("missing snapshot index lookup, plan=%+v", plan)
+	}
+}
+
+func TestDiyRankingMonthlyIndexMaintenance(t *testing.T) {
+	db := testutil.OpenMySQL(t)
+	w := &wca{db: db}
+	var attempts atomic.Int64
+	if err := db.Callback().Raw().Before("gorm:raw").Register("test:monthly_index_retry", func(tx *gorm.DB) {
+		if strings.HasPrefix(tx.Statement.SQL.String(), "CREATE INDEX "+diyRankingMonthlySnapshotIndex) && attempts.Add(1) == 1 {
+			tx.AddError(errors.New("temporary index build failure"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	checked := make(chan struct{})
+	var checkedOnce sync.Once
+	if err := db.Callback().Row().After("gorm:row").Register("test:monthly_index_table", func(tx *gorm.DB) {
+		if strings.Contains(tx.Statement.SQL.String(), "information_schema.tables") {
+			checkedOnce.Do(func() { close(checked) })
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		w.maintainDiyRankingMonthlyIndex(db, 5*time.Millisecond)
+		close(done)
+	}()
+	t.Cleanup(func() {
+		w.dbMutex.Lock()
+		w.db = nil
+		w.dbMutex.Unlock()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Error("index maintenance did not stop after a database switch")
+		}
+	})
+	select {
+	case <-checked:
+	case <-time.After(5 * time.Second):
+		t.Fatal("index maintenance did not check for the snapshot table")
+	}
+	if err := db.AutoMigrate(&types.StaticWithTimerRank{}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("index maintenance did not recover after the table became available")
+	}
+	if attempts.Load() != 2 || !db.Migrator().HasIndex(&types.StaticWithTimerRank{}, diyRankingMonthlySnapshotIndex) {
+		t.Fatalf("index maintenance attempts=%d", attempts.Load())
 	}
 }
 
@@ -361,4 +447,100 @@ func TestDiyRankingMonthlyCache(t *testing.T) {
 	check([]string{a, b}, "333", true, 1000)
 	w.cache.Flush()
 	check([]string{a}, "333", true, 800)
+}
+
+func TestDiyRankingMonthlyConcurrentCache(t *testing.T) {
+	for _, scenario := range []string{"success", "canceled leader", "failed leader"} {
+		t.Run(scenario, func(t *testing.T) {
+			db := testutil.OpenMySQL(t)
+			if err := db.AutoMigrate(&types.StaticWithTimerRank{}); err != nil {
+				t.Fatal(err)
+			}
+			const id = "2020AAAA01"
+			if err := db.Create(&types.StaticWithTimerRank{
+				WcaID: id, EventID: "333", Year: 2020, Month: 1, Average: 1000,
+			}).Error; err != nil {
+				t.Fatal(err)
+			}
+			w := &wca{db: db, cache: cache.New(5*time.Minute, 0)}
+			var queries atomic.Int64
+			started, release := make(chan struct{}), make(chan struct{})
+			var releaseOnce sync.Once
+			unblock := func() { releaseOnce.Do(func() { close(release) }) }
+			defer unblock()
+			forcedError := errors.New("temporary monthly query failure")
+			if err := db.Callback().Row().Before("gorm:row").Register("test:monthly_concurrent_query", func(tx *gorm.DB) {
+				callbacks.BuildQuerySQL(tx)
+				if strings.Contains(tx.Statement.SQL.String(), "snapshot_order") && queries.Add(1) == 1 {
+					close(started)
+					<-release
+					if scenario == "failed leader" {
+						tx.AddError(forcedError)
+					}
+				}
+			}); err != nil {
+				t.Fatal(err)
+			}
+			leaderCtx, cancelLeader := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancelLeader()
+			leader := make(chan error, 1)
+			go func() {
+				_, err := w.GetDiyRankingMonthlyTrend(leaderCtx, []string{id}, "333", true)
+				leader <- err
+			}()
+			select {
+			case <-started:
+			case err := <-leader:
+				t.Fatalf("monthly query returned before SQL started: %v", err)
+			case <-time.After(5 * time.Second):
+				t.Fatal("monthly query did not start")
+			}
+			waiterCtx, cancelWaiter := context.WithTimeout(context.Background(), 20*time.Millisecond)
+			defer cancelWaiter()
+			if _, err := w.GetDiyRankingMonthlyTrend(waiterCtx, []string{id}, "333", true); !errors.Is(err, context.DeadlineExceeded) {
+				t.Fatalf("canceled waiter err=%v", err)
+			}
+			var group sync.WaitGroup
+			for i := 0; i < 16; i++ {
+				group.Go(func() {
+					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+					defer cancel()
+					points, err := w.GetDiyRankingMonthlyTrend(ctx, []string{id, id}, "333", true)
+					if err != nil || len(points) != 1 || points[0].Mean != 1000 {
+						t.Errorf("concurrent monthly points=%+v err=%v", points, err)
+					}
+				})
+			}
+			if scenario == "canceled leader" {
+				cancelLeader()
+			}
+			unblock()
+			leaderError := <-leader
+			group.Wait()
+			wantQueries := int64(1)
+			switch scenario {
+			case "success":
+				if leaderError != nil {
+					t.Fatal(leaderError)
+				}
+			case "canceled leader":
+				wantQueries = 2
+				if !errors.Is(leaderError, context.Canceled) {
+					t.Fatalf("leader err=%v", leaderError)
+				}
+			case "failed leader":
+				wantQueries = 2
+				if !errors.Is(leaderError, forcedError) {
+					t.Fatalf("leader err=%v", leaderError)
+				}
+			}
+			if queries.Load() != wantQueries {
+				t.Fatalf("monthly queries=%d want=%d", queries.Load(), wantQueries)
+			}
+			w.monthlyQueries.Range(func(key, _ any) bool {
+				t.Errorf("monthly query remained pending for %v", key)
+				return true
+			})
+		})
+	}
 }

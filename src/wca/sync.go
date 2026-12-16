@@ -427,11 +427,7 @@ func (w *wca) updateDb() {
 	w.dbMutex.Lock()
 	w.db = db
 	w.dbMutex.Unlock()
-	go func() {
-		if err := ensureDiyRankingMonthlyIndex(db); err != nil {
-			log.Printf("failed to add DIY monthly snapshot index: %v", err)
-		}
-	}()
+	go w.maintainDiyRankingMonthlyIndex(db, time.Minute)
 }
 
 func (w *wca) updateDbLoop() {

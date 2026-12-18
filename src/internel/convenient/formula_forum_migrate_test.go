@@ -19,15 +19,29 @@ type legacyDiscussion struct {
 func (legacyDiscussion) TableName() string { return "formula_discussions" }
 
 func TestMySQLDiscussionSchema(t *testing.T) {
-	for _, scenario := range []string{"fresh", "upgrade"} {
+	for _, scenario := range []string{"fresh", "upgrade", "three-scopes"} {
 		t.Run(scenario, func(t *testing.T) {
 			db := testutil.OpenMySQL(t)
 			if scenario == "upgrade" {
 				testDiscussionUpgrade(t, db)
+			} else if scenario == "three-scopes" {
+				if err := db.Exec(`CREATE TABLE formula_discussions (id bigint unsigned AUTO_INCREMENT PRIMARY KEY, set_id varchar(32), group_id varchar(32), solution_id varchar(32), CONSTRAINT chk_formula_discussion_scope CHECK ((set_id IS NOT NULL) + (group_id IS NOT NULL) + (solution_id IS NOT NULL) = 1))`).Error; err != nil {
+					t.Fatal(err)
+				}
+				if err := db.Exec("INSERT INTO formula_discussions (set_id) VALUES ('1234123412341234')").Error; err != nil {
+					t.Fatal(err)
+				}
+				if err := migrateFormulaForum(db); err != nil {
+					t.Fatal(err)
+				}
+				var n int64
+				if err := db.Model(&formulaforum.FormulaDiscussion{}).Where("set_id = ?", "1234123412341234").Count(&n).Error; err != nil || n != 1 {
+					t.Fatalf("lost set discussion: %d %v", n, err)
+				}
 			} else if err := migrateFormulaForum(db); err != nil {
 				t.Fatal(err)
 			}
-			assertThreeScopes(t, db)
+			assertFourScopes(t, db)
 		})
 	}
 }
@@ -81,8 +95,14 @@ func testDiscussionUpgrade(t *testing.T, db *gorm.DB) {
 	}
 }
 
-func assertThreeScopes(t *testing.T, db *gorm.DB) {
+func assertFourScopes(t *testing.T, db *gorm.DB) {
 	t.Helper()
+	if err := db.Exec("INSERT INTO formula_discussions(publication_id) VALUES('cccccccccccccccc')").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("INSERT INTO formula_discussions(publication_id,set_id) VALUES('dddddddddddddddd','eeeeeeeeeeeeeeee')").Error; err == nil {
+		t.Fatal("mixed public and catalog targets")
+	}
 	const insert = `INSERT INTO formula_discussions(set_id,group_id,solution_id) VALUES(?,?,?)`
 	const id = "bbbbbbbbbbbbbbbb"
 	for _, values := range [][]any{{nil, nil, nil}, {id, id, nil}, {id, nil, id}, {nil, id, id}, {id, id, id}} {

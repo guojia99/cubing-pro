@@ -3,6 +3,7 @@ package user
 import (
 	"errors"
 	"fmt"
+	"github.com/guojia99/cubing-pro/src/internel/database/model/formulalibrary"
 
 	"gorm.io/gorm"
 )
@@ -42,6 +43,9 @@ func PurgeUser(db *gorm.DB, userID uint) error {
 			return err
 		}
 		if err := tx.Unscoped().Where("user_id = ?", userID).Delete(&UserKV{}).Error; err != nil {
+			return err
+		}
+		if err := formulalibrary.Purge(tx, userID); err != nil {
 			return err
 		}
 		if err := tx.Unscoped().Delete(&u).Error; err != nil {

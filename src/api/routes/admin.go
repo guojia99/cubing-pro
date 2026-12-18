@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"github.com/guojia99/cubing-pro/src/api/app/formulalibrary"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -129,6 +130,9 @@ func AdminRouters(router *gin.RouterGroup, svc *svc.Svc) {
 	// 用户管理（管理员与超级管理员均可操作）
 	user := admin.Group("/users")
 	{
+		user.GET("/:id/formula-quota", formulalibrary.AdminQuota(svc.DB))
+		user.PUT("/:id/formula-quota", formulalibrary.AdminQuota(svc.DB))
+		admin.DELETE("/shared-formulas/:id", formulalibrary.Remove(svc.DB, true))
 		user.POST("/create_user", users.CreateUser(svc))         // 添加一个用户
 		user.PUT("/update_user_name", users.UpdateUserName(svc)) // 修改用户名称
 		user.PUT("/update_cube_id", users.UpdateUserCubeID(svc)) // 修改用户 CubeID

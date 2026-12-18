@@ -2,6 +2,7 @@ package _interface
 
 import (
 	"fmt"
+	"github.com/guojia99/cubing-pro/src/internel/database/model/formulalibrary"
 	"time"
 
 	"github.com/guojia99/cubing-pro/src/internel/database/model/competition"
@@ -112,11 +113,6 @@ func (c *UserIter) MergeUser(baseCubeId string, otherCubeId string) (err error) 
 		}
 	}
 
-	// 更新用户
-	err1 := c.DB.Save(&updateResults).Error
-	err2 := c.DB.Save(&updateRegs).Error
-
-	// 删除
 	var deleteRegIds []uint
 	for _, reg := range deleteRegs {
 		deleteRegIds = append(deleteRegIds, reg.ID)
@@ -126,11 +122,30 @@ func (c *UserIter) MergeUser(baseCubeId string, otherCubeId string) (err error) 
 		deleteResultIds = append(deleteResultIds, r.ID)
 	}
 
-	err3 := c.DB.Where("id IN ?", deleteRegIds).Delete(&competition.Registration{}).Error
-	err4 := c.DB.Where("id IN ?", deleteResults).Delete(&result.Results{}).Error
-	err5 := c.DB.Delete(&other).Error
-
-	fmt.Println(err1, err2, err3, err4, err5)
-
-	return nil
+	return c.DB.Transaction(func(tx *gorm.DB) error {
+		if err := formulalibrary.Merge(tx, base.ID, other.ID); err != nil {
+			return err
+		}
+		if len(updateResults) > 0 {
+			if err := tx.Save(&updateResults).Error; err != nil {
+				return err
+			}
+		}
+		if len(updateRegs) > 0 {
+			if err := tx.Save(&updateRegs).Error; err != nil {
+				return err
+			}
+		}
+		if len(deleteRegIds) > 0 {
+			if err := tx.Where("id IN ?", deleteRegIds).Delete(&competition.Registration{}).Error; err != nil {
+				return err
+			}
+		}
+		if len(deleteResultIds) > 0 {
+			if err := tx.Where("id IN ?", deleteResultIds).Delete(&result.Results{}).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Delete(&other).Error
+	})
 }

@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"github.com/guojia99/cubing-pro/src/api/app/formulalibrary"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -42,6 +43,8 @@ func PublicRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		public.GET("/site-announcement", siteannouncement.PublicGet(svc.DB))
 	}
 
+	public.GET("/shared-formulas", formulalibrary.Public(svc.DB))
+	public.GET("/shared-formulas/:id", formulalibrary.Public(svc.DB))
 	forum := public.Group("/formula-forum")
 	forum.GET("/counts", formulaforum.Counts(svc.DB))
 	forum.GET("/targets/:kind/:targetId/comments", formulaforum.Comments(svc.DB))

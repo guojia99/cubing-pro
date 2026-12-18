@@ -36,7 +36,9 @@ func migrate(db *gorm.DB) {
 	// 公式目录、讨论和通知表
 	_ = db.AutoMigrate(&formula.FormulaCatalogImport{})
 	_ = db.AutoMigrate(&formula.FormulaClass{}, &formula.FormulaSet{}, &formula.FormulaGroup{}, &formula.FormulaCase{}, &formula.FormulaSolution{})
-	_ = migrateFormulaForum(db)
+	if err := migrateFormulaForum(db); err != nil {
+		db.Logger.Error(db.Statement.Context, "formula library and discussion migration: %v", err)
+	}
 
 	//资源表
 	_ = db.AutoMigrate(&event.Event{})       // 项目表

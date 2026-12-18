@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"github.com/guojia99/cubing-pro/src/api/app/formulalibrary"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -18,6 +19,7 @@ func UserRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		middleware.CheckAuthMiddlewareFunc(user.AuthPlayer),
 	)
 
+	formulalibrary.RegisterUser(userGroup, svc.DB)
 	forum := userGroup.Group("/formula-forum")
 	forum.POST("/targets/:kind/:targetId/comments", formulaforum.CommentRateLimit(10, time.Minute), formulaforum.Create(svc.DB))
 	forum.GET("/discussions", formulaforum.MyDiscussions(svc.DB))

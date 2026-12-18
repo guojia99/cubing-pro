@@ -22,12 +22,14 @@ type Target struct {
 }
 
 type targetKey struct {
-	Kind string `uri:"kind" binding:"required,oneof=set group solution"`
+	Kind string `uri:"kind" binding:"required,oneof=set group solution shared"`
 	ID   string `uri:"targetId" binding:"required,len=16,hexadecimal,lowercase"`
 }
 
 func (k targetKey) discussion() model.FormulaDiscussion {
 	switch k.Kind {
+	case "shared":
+		return model.FormulaDiscussion{PublicationID: &k.ID}
 	case "set":
 		return model.FormulaDiscussion{SetID: &k.ID}
 	case "group":
@@ -37,21 +39,21 @@ func (k targetKey) discussion() model.FormulaDiscussion {
 	}
 }
 
-const targetColumns = `CASE WHEN d.set_id IS NOT NULL THEN 'set' WHEN d.group_id IS NOT NULL THEN 'group' ELSE 'solution' END AS target_kind,
-	COALESCE(d.set_id, d.group_id, d.solution_id) AS target_id, COALESCE(cl.cube, '') AS target_cube, COALESCE(cl.name, '') AS target_class_name,
+const targetColumns = `CASE WHEN d.publication_id IS NOT NULL THEN 'shared' WHEN d.set_id IS NOT NULL THEN 'set' WHEN d.group_id IS NOT NULL THEN 'group' ELSE 'solution' END AS target_kind,
+	COALESCE(d.set_id, d.group_id, d.solution_id, d.publication_id) AS target_id, COALESCE(pub.cube, cl.cube, '') AS target_cube, COALESCE(cl.name, '') AS target_class_name,
 	COALESCE(d.set_id, st.id, '') AS target_set_id,
-	COALESCE(st.name, '') AS target_set_name, COALESCE(g.name, '') AS target_group_name, COALESCE(ca.name, '') AS target_case_name,
+	COALESCE(pub.title,st.name, '') AS target_set_name, COALESCE(g.name, '') AS target_group_name, COALESCE(ca.name, '') AS target_case_name,
 	COALESCE(s.moves, '') AS target_moves`
 
-const optionalTargetColumns = targetColumns + `, CASE WHEN cl.id IS NULL OR
+const optionalTargetColumns = targetColumns + `, CASE WHEN (cl.id IS NULL AND pub.id IS NULL) OR
 	(d.solution_id IS NOT NULL AND (s.id IS NULL OR LENGTH(s.moves) = 0)) THEN 1 ELSE 0 END AS target_unavailable`
 
 func withCatalog(q *gorm.DB) *gorm.DB {
-	return withCatalogOptional(q).Where("cl.id IS NOT NULL AND (d.solution_id IS NULL OR LENGTH(s.moves) > 0)")
+	return withCatalogOptional(q).Where("(pub.id IS NOT NULL OR (cl.id IS NOT NULL AND (d.solution_id IS NULL OR LENGTH(s.moves) > 0)))")
 }
 
 func withCatalogOptional(q *gorm.DB) *gorm.DB {
-	return q.Joins("LEFT JOIN formula_solutions s ON s.id = d.solution_id").
+	return q.Joins("LEFT JOIN published_formulas pub ON pub.id = d.publication_id AND pub.removed_at IS NULL").Where("(d.publication_id IS NULL OR pub.id IS NOT NULL)").Joins("LEFT JOIN formula_solutions s ON s.id = d.solution_id").
 		Joins("LEFT JOIN formula_cases ca ON ca.id = s.case_id").
 		Joins("LEFT JOIN formula_groups g ON g.id = COALESCE(d.group_id, ca.group_id)").
 		Joins("LEFT JOIN formula_sets st ON st.id = COALESCE(d.set_id, g.set_id)").
@@ -64,7 +66,7 @@ type targetRow struct {
 
 func loadTarget(db *gorm.DB, key targetKey) (Target, error) {
 	d := key.discussion()
-	q := db.Table("(SELECT ? AS set_id, ? AS group_id, ? AS solution_id) AS d", d.SetID, d.GroupID, d.SolutionID)
+	q := db.Table("(SELECT ? AS set_id, ? AS group_id, ? AS solution_id, ? AS publication_id) AS d", d.SetID, d.GroupID, d.SolutionID, d.PublicationID)
 	var row targetRow
 	result := withCatalog(q).Select(targetColumns).Scan(&row)
 	if result.Error == nil && result.RowsAffected == 0 {
@@ -99,7 +101,12 @@ func withAuthors(q *gorm.DB) *gorm.DB {
 func createComment(db *gorm.DB, key targetKey, author uint, body string, parentID *uint) (uint, error) {
 	var comment model.FormulaComment
 	err := db.Transaction(func(tx *gorm.DB) error {
-		if _, err := loadTarget(tx, key); err != nil {
+		if key.Kind == "shared" {
+			var id string
+			if err := tx.Table("published_formulas").Clauses(clause.Locking{Strength: "SHARE"}).Select("id").Where("id = ? AND removed_at IS NULL", key.ID).Take(&id).Error; err != nil {
+				return err
+			}
+		} else if _, err := loadTarget(tx, key); err != nil {
 			return err
 		}
 

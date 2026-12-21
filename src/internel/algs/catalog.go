@@ -23,35 +23,41 @@ func catalogID(parts ...string) string {
 	return hex.EncodeToString(h.Sum(nil)[:8])
 }
 
-// InitCatalog imports catalog data after convenient has migrated the schema.
+// InitCatalog applies errata to both new imports and previously populated databases.
 func InitCatalog(db *gorm.DB, trainerPath string) error {
-	if trainerPath == "" {
-		return nil
-	}
 	return db.Transaction(func(tx *gorm.DB) error {
-		importState := formula.FormulaCatalogImport{ID: 1}
-		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&importState).Error; err != nil {
-			return err
-		}
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&importState, 1).Error; err != nil {
-			return err
-		}
-		if importState.Complete {
-			return nil
-		}
-		catalog, err := loadStatic(trainerPath)
-		if err != nil {
-			return err
-		}
-		for _, cube := range CubeKeyList {
-			for pos, class := range catalog[cube].ClassList {
-				if err := importClass(tx, cube, pos, class); err != nil {
-					return fmt.Errorf("import %s/%s: %w", cube, class.Name, err)
-				}
+		if trainerPath != "" {
+			if err := importCatalog(tx, trainerPath); err != nil {
+				return err
 			}
 		}
-		return tx.Model(&importState).Update("complete", true).Error
+		return correctCSP(tx)
 	})
+}
+
+func importCatalog(tx *gorm.DB, trainerPath string) error {
+	importState := formula.FormulaCatalogImport{ID: 1}
+	if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&importState).Error; err != nil {
+		return err
+	}
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&importState, 1).Error; err != nil {
+		return err
+	}
+	if importState.Complete {
+		return nil
+	}
+	catalog, err := loadStatic(trainerPath)
+	if err != nil {
+		return err
+	}
+	for _, cube := range CubeKeyList {
+		for pos, class := range catalog[cube].ClassList {
+			if err := importClass(tx, cube, pos, class); err != nil {
+				return fmt.Errorf("import %s/%s: %w", cube, class.Name, err)
+			}
+		}
+	}
+	return tx.Model(&importState).Update("complete", true).Error
 }
 
 func importClass(tx *gorm.DB, cube string, position int, class AlgorithmClass) error {

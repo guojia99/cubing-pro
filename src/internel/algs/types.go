@@ -2,13 +2,16 @@ package algs
 
 // Algorithm 单个公式
 type Algorithm struct {
-	sourceKey   string
-	CaseID      string    `json:"caseId"`
-	SolutionIDs []*string `json:"solutionIds"`
-	Name        string    `json:"name"`
-	Algs        []string  `json:"algs"`
-	Image       string    `json:"image"` // svg
-	Scrambles   []string  `json:"scrambles"`
+	CSPCaseNumber int    `json:"cspCaseNumber,omitempty"`
+	Parity        string `json:"parity,omitempty"`
+	SolutionZ2    []bool `json:"solutionZ2,omitempty"`
+	sourceKey     string
+	CaseID        string    `json:"caseId"`
+	SolutionIDs   []*string `json:"solutionIds"`
+	Name          string    `json:"name"`
+	Algs          []string  `json:"algs"`
+	Image         string    `json:"image"` // svg
+	Scrambles     []string  `json:"scrambles"`
 }
 
 // AlgorithmGroup 一个大类里面的分组, 如EG1-H
@@ -28,9 +31,10 @@ type AlgorithmSet struct {
 
 // AlgorithmClass 一个汇总的 公式集合, 如EG, FH, TEG
 type AlgorithmClass struct {
-	Name    string         `json:"name"`
-	Sets    []AlgorithmSet `json:"sets"`
-	SetKeys []string       `json:"setKeys"`
+	Revision string         `json:"revision,omitempty"`
+	Name     string         `json:"name"`
+	Sets     []AlgorithmSet `json:"sets"`
+	SetKeys  []string       `json:"setKeys"`
 }
 
 // CubeAlgorithms 一种魔方 如222

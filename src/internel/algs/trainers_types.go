@@ -10,11 +10,14 @@ const (
 
 type (
 	TrainerAlgorithm struct {
-		Algs     []string    `json:"a"`
-		Name     interface{} `json:"name"`
-		Group    string      `json:"group"`
-		Algset   string      `json:"algset"`
-		Scramble string      `json:"scramble"`
+		CSPCaseNumber int         `json:"cspCaseNumber,omitempty"`
+		Parity        string      `json:"parity,omitempty"`
+		SolutionZ2    []bool      `json:"solutionZ2,omitempty"`
+		Algs          []string    `json:"a"`
+		Name          interface{} `json:"name"`
+		Group         string      `json:"group"`
+		Algset        string      `json:"algset"`
+		Scramble      string      `json:"scramble"`
 	}
 )
 

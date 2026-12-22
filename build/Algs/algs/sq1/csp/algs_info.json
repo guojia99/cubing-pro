@@ -1,1635 +1,2956 @@
 {
  "1": {
   "a": [
-   "0,-2 / -2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Left 4-2 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,0)/(0,2)"
- },
- "2": {
-  "a": [
-   "-2,-4 / 2,-2 / 0,-1 / 3,3 /"
-  ],
-  "name": "Left 4-2 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,1)/(-2,2)/(2,4)"
- },
- "3": {
-  "a": [
-   "2,-4 / -2,2 / 0,1 / 3,3 /"
-  ],
-  "name": "Right 4-2 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,-2)/(-2,4)"
- },
- "4": {
-  "a": [
-   "0,6 / 2,0 / -2,-1 / 3,3 /"
-  ],
-  "name": "Right 4-2 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(-2,0)/(0,-6)"
- },
- "5": {
-  "a": [
-   "0,-2 / -4,0 / -1,4 / -3,0 /"
-  ],
-  "name": "4-1-1 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(4,0)/(0,2)"
- },
- "6": {
-  "a": [
-   "2,2 / 0,4 / 4,-1 / -3,0 / -1,1"
-  ],
-  "name": "4-1-1 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(0,-4)/(-2,-2)"
- },
- "7": {
-  "a": [
-   "-1,4 / 0,2 / -3,0 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-3 / Paired Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,0)/(0,-2)/(1,-4)"
- },
- "8": {
-  "a": [
-   "-1,0 / 0,-2 / 3,0 / 2,1 / 0,3 /"
-  ],
-  "name": "3-3 / Paired Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,0)/(0,2)/(1,0)"
- },
- "9": {
-  "a": [
-   "0,-2 / 0,-5 / 3,-2 / -2,-1 / 0,-3 / -1,1",
-   "3,0 / 0,-4 / 0,-2 / 4,-1 / -3,0 / -1,1"
-  ],
-  "name": "3-1-2 / Paired Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,2)/(0,5)/(0,2)"
- },
- "10": {
-  "a": [
-   "-3,2 / 2,0 / 0,-2 / 0,1 / 0,3 /"
-  ],
-  "name": "3-1-2 / Paired Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(0,-1)/(0,2)/(-2,0)/(3,-2)"
- },
- "11": {
-  "a": [
-   "3,0 / 5,0 / -3,2 / -2,-1 / 0,-3 / -1,1",
-   "/ 4,0 / 0,2 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-2-1 / Paired Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(-5,0)/(-3,0)"
- },
- "12": {
-  "a": [
-   "0,2 / -2,0 / 0,2 / 0,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-2-1 / Paired Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(0,1)/(0,-2)/(2,0)/(0,-2)"
- },
- "13": {
-  "a": [
-   "4,-4 / 0,-2 / 2,0 / -2,-1 / 3,3 /"
-  ],
-  "name": "Scallop / Shield (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(-2,0)/(0,2)/(-4,4)"
- },
- "14": {
-  "a": [
-   "2,0 / 0,2 / -2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Scallop / Shield (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,0)/(0,-2)/(-2,0)"
- },
- "15": {
-  "a": [
-   "-2,-2 / 2,-3 / -2,3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Scallop / Left Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(2,-3)/(-2,3)/(2,2)"
- },
- "16": {
-  "a": [
-   "-4,0 / 0,3 / 2,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Left Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,3)/(0,-3)/(4,0)"
- },
- "17": {
-  "a": [
-   "2,2 / 3,-2 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Scallop / Right Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(-3,2)/(-2,-2)"
- },
- "18": {
-  "a": [
-   "4,0 / -3,0 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Right Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,0)/(-4,0)"
- },
- "19": {
-  "a": [
-   "-2,3 / 0,1 / -2,0 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Shield / Left Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(2,0)/(0,-1)/(2,-3)"
- },
- "20": {
-  "a": [
-   "-2,3 / -2,-1 / 2,0 / -1,4 / -3,0 /"
-  ],
-  "name": "Shield / Left Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(-2,0)/(2,1)/(2,-3)"
- },
- "21": {
-  "a": [
-   "-2,3 / 2,1 / -2,0 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Shield / Right Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(2,0)/(-2,-1)/(2,-3)"
- },
- "22": {
-  "a": [
-   "-2,3 / 0,-1 / 2,0 / -1,4 / -3,0 /"
-  ],
-  "name": "Shield / Right Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(-2,0)/(0,1)/(2,-3)"
- },
- "23": {
-  "a": [
-   "2,0 / 0,4 / -2,-1 / 3,3 /"
-  ],
-  "name": "6 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(0,-4)/(-2,0)"
- },
- "24": {
-  "a": [
-   "0,-2 / -4,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "6 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(4,0)/(0,2)"
- },
- "25": {
-  "a": [
-   "3,2 / 3,0 / 2,-2 / 0,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left 5-1 / Paired Edges (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-2)/(-2,2)/(-3,0)/(-3,-2)"
- },
- "26": {
-  "a": [
-   "3,2 / 3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Left 5-1 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-3,-2)"
- },
- "27": {
-  "a": [
-   "3,2 / -3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Right 5-1 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(-3,-2)"
- },
- "28": {
-  "a": [
-   "3,2 / -3,0 / -2,2 / 0,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Right 5-1 / Paired Edges (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(0,2)/(2,-2)/(3,0)/(-3,-2)"
- },
- "29": {
-  "a": [
-   "0,3 / 0,3 /"
-  ],
-  "name": "Left Fist / Right Fist (Odd)",
-  "group": "2 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(0,-3)"
- },
- "30": {
-  "a": [
-   "-2,-4 / 2,-2 / -2,2 / -4,1 / 3,0 /"
-  ],
-  "name": "Left Fist / Right Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)/(2,4)"
- },
- "31": {
-  "a": [
-   "0,2 / -3,2 / -3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left 4-2 / Perpendicular Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(3,-2)/(0,-2)"
- },
- "32": {
-  "a": [
-   "2,0 / 3,0 / 3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Left 4-2 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-3,0)/(-2,0)"
- },
- "33": {
-  "a": [
-   "-2,2 / -3,0 / -3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Right 4-2 / Perpendicular Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(3,0)/(2,-2)"
- },
- "34": {
-  "a": [
-   "/ 3,-2 / 3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Right 4-2 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-3,2)/"
- },
- "35": {
-  "a": [
-   "3,2 / 0,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "4-1-1 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(0,2)/(-3,-2)"
- },
- "36": {
-  "a": [
-   "5,0 / 0,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "4-1-1 / Perpendicular Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-2)/(-5,0)"
- },
- "37": {
-  "a": [
-   "1,0 / 0,4 / 1,2 / 0,-2 / -1,4 / -3,0 /",
-   "1,-4 / 1,-2 / 2,1 / 2,-2 / 1,0 / -3,-3 /",
-   "1,2 / 1,-2 / 2,-3 / 3,-2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Muffin / Right Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(0,2)/(-1,-2)/(0,-4)/(-1,0)"
- },
- "38": {
-  "a": [
-   "1,0 / 0,4 / -1,0 / 0,2 / 4,-1 / 0,-3 / -1,1",
-   "1,-4 / 1,-2 / 0,-1 / 0,2 / -1,-2 / -3,-3 /",
-   "1,2 / -3,2 / 3,0 / -3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Muffin / Right Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(0,-2)/(1,0)/(0,-4)/(-1,0)"
- },
- "39": {
-  "a": [
-   "/ -4,0 / 1,0 / -2,0 / -4,1 / 3,0 /",
-   "0,4 / 2,-1 / 0,1 / -2,0 / -2,-1 / 3,3 /",
-   "0,-2 / -2,3 / -3,0 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Muffin / Left Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-1,0)/(4,0)/"
- },
- "40": {
-  "a": [
-   "/ -4,0 / -1,-2 / 2,0 / 4,-1 / -3,0 / -1,1",
-   "0,4 / 2,-1 / -2,-1 / 2,-2 / -1,0 / -3,-3 /",
-   "0,-2 / 2,-1 / -2,3 / 2,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Muffin / Left Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(-2,0)/(1,2)/(4,0)/"
- },
- "41": {
-  "a": [
-   "0,2 / 0,2 / 3,-2 / 0,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Kite / Right Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-2)/(-3,2)/(0,-2)/(0,-2)"
- },
- "42": {
-  "a": [
-   "0,2 / 0,2 / 1,0 / 0,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Kite / Right Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(0,2)/(-1,0)/(0,-2)/(0,-2)"
- },
- "43": {
-  "a": [
-   "0,-2 / -2,0 / -3,2 / -2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Kite / Left Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,0)/(3,-2)/(2,0)/(0,2)"
- },
- "44": {
-  "a": [
-   "0,-2 / -2,0 / -1,0 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Kite / Left Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,0)/(1,0)/(2,0)/(0,2)"
- },
- "45": {
-  "a": [
-   "2,-3 / 0,2 / 0,1 / 0,-2 / -2,-1 / 3,3 /"
-  ],
-  "name": "Barrel / Right Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(0,2)/(0,-1)/(0,-2)/(-2,3)"
- },
- "46": {
-  "a": [
-   "2,-3 / 0,2 / -2,-1 / -2,2 / -1,0 / -3,-3 /"
-  ],
-  "name": "Barrel / Right Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,0)/(2,-2)/(2,1)/(0,-2)/(-2,3)"
- },
- "47": {
-  "a": [
-   "-2,-3 / 0,-2 / 0,-1 / 0,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Barrel / Left Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(0,-2)/(0,1)/(0,2)/(2,3)"
- },
- "48": {
-  "a": [
-   "-2,-3 / 0,-2 / 2,1 / 2,-2 / 1,0 / -3,-3 /"
-  ],
-  "name": "Barrel / Left Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(-1,0)/(-2,2)/(-2,-1)/(0,2)/(2,3)"
- },
- "49": {
-  "a": [
-   "2,-4 / -2,-3 / -3,2 / 2,1 / 0,3 /"
-  ],
-  "name": "6 / Perpendicular Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(3,-2)/(2,3)/(-2,4)"
- },
- "50": {
-  "a": [
-   "/ 3,2 / 3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "6 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-3,-2)/"
- },
- "51": {
-  "a": [
-   "0,4 / -1,-2 / -3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Scallop / Right Pawn (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(1,2)/(0,-4)"
- },
- "52": {
-  "a": [
-   "-4,0 / 2,3 / 2,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Right Pawn (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,3)/(-2,-3)/(4,0)"
- },
- "53": {
-  "a": [
-   "4,0 / -3,-2 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Left Pawn (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,2)/(-4,0)"
- },
- "54": {
-  "a": [
-   "0,-4 / 2,1 / 3,-2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Scallop / Left Pawn (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,2)/(-2,-1)/(0,4)"
- },
- "55": {
-  "a": [
-   "2,0 / 0,-2 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Muffin (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,2)/(-2,0)"
- },
- "56": {
-  "a": [
-   "-2,1 / 2,0 / 2,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Muffin (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,3)/(-2,0)/(2,-1)"
- },
- "57": {
-  "a": [
-   "2,-2 / 0,-2 / 1,0 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left Pawn / Shield (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,0)/(0,2)/(-2,2)"
- },
- "58": {
-  "a": [
-   "2,-4 / 1,0 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left Pawn / Shield (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,0)/(-2,4)"
- },
- "59": {
-  "a": [
-   "4,-2 / 0,2 / -1,0 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Shield (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(1,0)/(0,-2)/(-4,2)"
- },
- "60": {
-  "a": [
-   "4,0 / -1,0 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Shield (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(1,0)/(-4,0)"
- },
- "61": {
-  "a": [
-   "-2,2 / 0,2 / -2,0 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Right Pawn / Right Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(2,0)/(0,-2)/(2,-2)"
- },
- "62": {
-  "a": [
-   "-2,2 / -2,0 / 2,0 / -1,4 / -3,0 /"
-  ],
-  "name": "Right Pawn / Right Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(-2,0)/(2,0)/(2,-2)"
- },
- "63": {
-  "a": [
-   "2,-2 / 0,2 / -2,0 / -4,1 / 3,0 /"
-  ],
-  "name": "Left Pawn / Left Fist (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(4,-1)/(2,0)/(0,-2)/(-2,2)"
- },
- "64": {
-  "a": [
-   "2,-2 / -2,0 / 2,0 / 4,-1 / -3,0 / -1,1"
-  ],
-  "name": "Left Pawn / Left Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(-2,0)/(2,0)/(-2,2)"
- },
- "65": {
-  "a": [
-   "4,0 / 0,-2 / 2,0 / 0,-1 / -3,0 / -1,1"
-  ],
-  "name": "Shield / Kite (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(0,1)/(-2,0)/(0,2)/(-4,0)"
- },
- "66": {
-  "a": [
-   "-2,0 / 2,0 / -2,0 / 1,0 / 3,0 / -1,1"
-  ],
-  "name": "Shield / Kite (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)"
- },
- "67": {
-  "a": [
-   "-2,2 / 0,2 / -2,0 / -2,-1 / 3,3 /"
-  ],
-  "name": "Shield / Barrel (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(2,0)/(0,-2)/(2,-2)"
- },
- "68": {
-  "a": [
-   "-2,-2 / 0,-2 / 2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Shield / Barrel (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(-2,0)/(0,2)/(2,2)"
- },
- "69": {
-  "a": [
-   "0,-4 / -4,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left 5-1 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(4,0)/(0,4)"
- },
- "70": {
-  "a": [
-   "/ (3, 6) / (6, -5) / (2, 2) / (6, 4) / (-2, 2) / (2, -4) / (-5, 4) / (-5, 0) / (3, 5) / (3, -3) / (0, 6) / (-3, -3)"
-  ],
-  "name": "Left 5-1 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(3, 3) / (0, 6) / (-3, 3) / (-3, -5) / (5, 0) / (5, -4) / (-2, 4) / (2, -2) / (6, -4) / (-2, -2) / (6, 5) / (-3, 6) /"
- },
- "71": {
-  "a": [
-   "/ 0,4 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Right 5-1 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-4)/"
- },
- "72": {
-  "a": [
-   "6,0 / 2,4 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right 5-1 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,0)/(-2,-4)/(-6,0)"
- },
- "73": {
-  "a": [
-   "0,2 / 0,-2 / -1,4 / -3,0 /"
-  ],
-  "name": "3-3 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,-4)/(0,2)/(0,-2)"
- },
- "74": {
-  "a": [
-   "-2,0 / 0,2 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-3 / Perpendicular Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(0,-2)/(2,0)"
- },
- "75": {
-  "a": [
-   "4,0 / 0,2 / 0,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-1-2 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(0,1)/(0,-2)/(-4,0)"
- },
- "76": {
-  "a": [
-   "-2,2 / 0,-4 / -2,0 / 0,1 / 3,0 /"
-  ],
-  "name": "3-1-2 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(0,-1)/(2,0)/(0,4)/(2,-2)"
- },
- "77": {
-  "a": [
-   "-1,-4 / -2,0 / 0,1 / 3,0 /"
-  ],
-  "name": "3-2-1 / Perpendicular Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(0,-1)/(2,0)/(1,4)"
- },
- "78": {
-  "a": [
-   "-1,0 / 0,4 / 2,0 / 0,-1 / -3,0 / -1,1"
-  ],
-  "name": "3-2-1 / Perpendicular Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(0,1)/(-2,0)/(0,-4)/(1,0)"
- },
- "79": {
-  "a": [
-   "4,2 / -4,0 / 2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Scallop / Barrel (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(-2,0)/(4,0)/(-4,-2)"
- },
- "80": {
-  "a": [
-   "/ 4,0 / -1,0 / -3,-3 /"
-  ],
-  "name": "Scallop / Barrel (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,0)/(-4,0)/"
- },
- "81": {
-  "a": [
-   "/ 0,1 / -1,0 / -3,0 /"
-  ],
-  "name": "Right Pawn / Left Fist (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(0,-1)/"
- },
- "82": {
-  "a": [
-   "-2,-2 / 4,0 / -4,0 / 4,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Left Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(4,0)/(-4,0)/(2,2)"
- },
- "83": {
-  "a": [
-   "/ -1,0 / 1,0 / 0,3 / -1,1"
-  ],
-  "name": "Left Pawn / Right Fist (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,-3)/(-1,0)/(1,0)/"
- },
- "84": {
-  "a": [
-   "2,2 / 0,-4 / 4,0 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left Pawn / Right Fist (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(-4,0)/(0,4)/(-2,-2)"
- },
- "85": {
-  "a": [
-   "0,6 / 0,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Shield / Muffin (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(0,3)/(0,-6)"
- },
- "86": {
-  "a": [
-   "-2,1 / 4,0 / 2,0 / 0,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Shield / Muffin (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(0,3)/(-2,0)/(-4,0)/(2,-1)"
- },
- "87": {
-  "a": [
-   "/ -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Kite (Odd)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/"
- },
- "88": {
-  "a": [
-   "2,0 / 2,-2 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Scallop / Kite (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,0)/(-2,2)/(-2,0)"
- },
- "89": {
-  "a": [
-   "0,-4 / -4,0 / 2,0 / -2,0 / 1,0 / 3,0 / -1,1"
-  ],
-  "name": "Right Fist / Right Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(4,0)/(0,4)"
- },
- "90": {
-  "a": [
-   "2,6 / 2,0 / -2,0 / 2,0 / -1,0 / -3,0 /",
-   "(2,6) / 2,-3 / -2,0 / 2,0 / -1,0 / -3,0 /"
-  ],
-  "name": "Right Fist / Right Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(-2,-6)"
- },
- "91": {
-  "a": [
-   "6,-2 / 4,0 / -2,0 / 2,0 / -1,0 / -3,0 /"
-  ],
-  "name": "Left Fist / Left Fist (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-4,0)/(-6,2)"
- },
- "92": {
-  "a": [
-   "4,0 / -2,0 / 2,0 / -2,0 / 1,0 / 3,0 / -1,1"
-  ],
-  "name": "Left Fist / Left Fist (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-4,0)"
- },
- "93": {
-  "a": [
-   "/ -1,-2 / -3,-3 /"
-  ],
-  "name": "Scallop / Scallop (Odd)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/"
- },
- "94": {
-  "a": [
-   "2,-2 / -2,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Scallop / Scallop (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)"
- },
- "95": {
-  "a": [
-   "/ -1,0 / -3,-3 /"
-  ],
-  "name": "Shield / Shield (Odd)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,0)/"
- },
- "96": {
-  "a": [
-   "4,-2 / -4,2 / -1,0 / -3,-3 /"
-  ],
-  "name": "Shield / Shield (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,0)/(4,-2)/(-4,2)"
- },
- "97": {
-  "a": [
-   "0,3 / 2,1 / 0,-2 / 2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Muffin / Kite (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(-2,0)/(0,2)/(-2,-1)/(0,-3)"
- },
- "98": {
-  "a": [
-   "0,3 / 2,-1 / 0,2 / -2,0 / -2,-1 / 3,3 /"
-  ],
-  "name": "Muffin / Kite (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(2,0)/(0,-2)/(-2,1)/(0,-3)"
- },
- "99": {
-  "a": [
-   "0,-2 / -2,0 / 0,2 / 2,-3 / -2,-1 / -3,0 / -1,1",
-   "1,0 / 3,-2 / 2,0 / 0,-2 / 1,0 / 0,3 / -1,1"
-  ],
-  "name": "Muffin / Barrel (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(0,-2)/(2,0)/(0,2)"
- },
- "100": {
-  "a": [
-   "0,-2 / 2,-1 / -2,0 / -2,3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Muffin / Barrel (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(2,-3)/(2,0)/(-2,1)/(0,2)"
- },
- "101": {
-  "a": [
-   "-3,0 / -3,2 / 0,-4 / 2,1 / 0,3 /"
-  ],
-  "name": "4-1-1 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(0,4)/(3,-2)/(3,0)"
- },
- "102": {
-  "a": [
-   "-1,0 / 3,-2 / 0,4 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "4-1-1 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-4)/(-3,2)/(1,0)"
- },
- "103": {
-  "a": [
-   "-2,1 / 2,1 / -2,2 / 1,0 / -3,-3 /"
-  ],
-  "name": "Right Pawn / Muffin (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(-1,0)/(2,-2)/(-2,-1)/(2,-1)"
- },
- "104": {
-  "a": [
-   "-2,1 / 0,-1 / 2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Right Pawn / Muffin (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(-2,0)/(0,1)/(2,-1)"
- },
- "105": {
-  "a": [
-   "2,0 / -1,-2 / 2,-2 / 0,-1 / 3,3 /"
-  ],
-  "name": "Left Pawn / Muffin (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,1)/(-2,2)/(1,2)/(-2,0)"
- },
- "106": {
-  "a": [
-   "2,0 / 1,0 / -2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Left Pawn / Muffin (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,0)/(-2,0)"
- },
- "107": {
-  "a": [
-   "4,0 / -1,-2 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Kite (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,0)/(1,2)/(-4,0)"
- },
- "108": {
-  "a": [
-   "-2,0 / 0,1 / 2,0 / -1,0 / -3,0 /",
-   "4,0 / -3,0 / -2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Right Pawn / Kite (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(-2,0)/(0,-1)/(2,0)"
- },
- "109": {
-  "a": [
-   "-4,0 / 2,1 / -2,0 / -2,-1 / -3,0 / -1,1",
-   "2,-3 / 1,2 / -2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Left Pawn / Kite (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(2,0)/(-2,-1)/(4,0)"
- },
- "110": {
-  "a": [
-   "2,0 / -1,0 / -2,0 / 0,1 / 3,0 /",
-   "-4,0 / 0,3 / 2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left Pawn / Kite (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(0,-1)/(2,0)/(1,0)/(-2,0)"
- },
- "111": {
-  "a": [
-   "-2,-2 / 2,-1 / 2,-3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Right Pawn / Barrel (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,3)/(-2,1)/(2,2)"
- },
- "112": {
-  "a": [
-   "0,2 / 2,0 / 3,-2 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Barrel (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(-3,2)/(-2,0)/(0,-2)"
- },
- "113": {
-  "a": [
-   "2,2 / 1,-2 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left Pawn / Barrel (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,2)/(-2,-2)"
- },
- "114": {
-  "a": [
-   "0,-2 / 0,-2 / -3,2 / 3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Left Pawn / Barrel (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(3,-2)/(0,2)/(0,2)"
- },
- "115": {
-  "a": [
-   "-4,0 / 3,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left 4-2 / Parallel Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,-2)/(4,0)"
- },
- "116": {
-  "a": [
-   "/ 0,-4 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left 4-2 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,4)/"
- },
- "117": {
-  "a": [
-   "/ 0,4 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right 4-2 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(0,-4)/"
- },
- "118": {
-  "a": [
-   "4,0 / -3,-2 / 2,1 / 0,3 /"
-  ],
-  "name": "Right 4-2 / Parallel Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(3,2)/(-4,0)"
- },
- "119": {
-  "a": [
-   "2,-2 / -2,2 / -4,1 / 3,0 /"
-  ],
-  "name": "Left Pawn / Right Pawn (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)"
- },
- "120": {
-  "a": [
-   "/ -4,1 / 3,0 /"
-  ],
-  "name": "Left Pawn / Right Pawn (Even)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,0)/(4,-1)/"
- },
- "121": {
-  "a": [
-   "/ 4,2 / -2,2 / -2,2 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Kite / Barrel (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(2,-2)/(2,-2)/(-4,-2)/"
- },
- "122": {
-  "a": [
-   "/ 0,3 / 0,3 /"
-  ],
-  "name": "Kite / Barrel (Even)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(0,-3)/"
- },
- "123": {
-  "a": [
-   "-2,0 / 0,4 / -1,-2 / 0,2 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left Fist / Square (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-2)/(1,2)/(0,-4)/(2,0)"
- },
- "124": {
-  "a": [
-   "-2,0 / 0,-2 / 0,1 / 0,2 / -1,0 / 0,-3 /"
-  ],
-  "name": "Left Fist / Square (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,3)/(1,0)/(0,-2)/(0,-1)/(0,2)/(2,0)"
- },
- "125": {
-  "a": [
-   "2,1 / 2,0 / 0,-1 / -2,0 / 1,0 / 3,0 / -1,1"
-  ],
-  "name": "Right Fist / Square (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(0,1)/(-2,0)/(-2,-1)"
- },
- "126": {
-  "a": [
-   "2,1 / -4,0 / 1,2 / -2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Right Fist / Square (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,0)/(-1,-2)/(4,0)/(-2,-1)"
- },
- "127": {
-  "a": [
-   "/ 0,-4 / 2,-3 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "6 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(0,4)/"
- },
- "128": {
-  "a": [
-   "-4,0 / 0,4 / -2,3 / -1,-2 / -3,0 /"
-  ],
-  "name": "6 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,-4)/(4,0)"
- },
- "129": {
-  "a": [
-   "/ 3,0 / 0,4 / -2,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Left 5-1 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(2,1)/(0,-4)/(-3,0)/"
- },
- "130": {
-  "a": [
-   "-4,0 / -1,4 / 2,-2 / 0,-1 / 3,3 /"
-  ],
-  "name": "Left 5-1 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,1)/(-2,2)/(1,-4)/(4,0)"
- },
- "131": {
-  "a": [
-   "-2,0 / 1,-4 / -2,2 / 0,1 / 3,3 /"
-  ],
-  "name": "Right 5-1 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,-2)/(-1,4)/(2,0)"
- },
- "132": {
-  "a": [
-   "6,0 / -3,0 / 0,-4 / 2,1 / 0,3 /"
-  ],
-  "name": "Right 5-1 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(0,4)/(3,0)/(-6,0)"
- },
- "133": {
-  "a": [
-   "-2,0 / 1,0 / -1,0 / 0,2 / -2,-1 / 3,3 /"
-  ],
-  "name": "3-3 / Parallel Edges (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(0,-2)/(1,0)/(-1,0)/(2,0)"
- },
- "134": {
-  "a": [
-   "/ (0, 1) / (4, -2) / (1, 2) / (-5, 0) / (3, 5) / (3, -3) / (0, 6) / (-3, -3)"
-  ],
-  "name": "3-3 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(3, 3) / (0, 6) / (-3, 3) / (-3, -5) / (5, 0) / (-1, -2) / (-4, 2) / (0, -1) /"
- },
- "135": {
-  "a": [
-   "3,0 / 0,2 / 1,0 / -3,-1 / 0,-3 / -1,1"
-  ],
-  "name": "3-1-2 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(3,1)/(-1,0)/(0,-2)/(-3,0)"
- },
- "136": {
-  "a": [
-   "6,0 / 1,-4 / -2,0 / -1,-2 / -3,-3 /"
-  ],
-  "name": "3-1-2 / Parallel Edges (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,4)/(-6,0)"
- },
- "137": {
-  "a": [
-   "6,0 / 0,-2 / -1,0 / 3,1 / 0,3 /"
-  ],
-  "name": "3-2-1 / Parallel Edges (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-3,-1)/(1,0)/(0,2)/(-6,0)"
- },
- "138": {
-  "a": [
-   "/ (6, -5) / (2, 3) / (-4, 0) / (0, 2) / (0, 3) / (4, 6) / (3, 5) / (6, 3) / (3, -3) / (5, 3) / (-3, -3) / (3, 1)"
-  ],
-  "name": "3-2-1 / Parallel Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(-3, -1) / (3, 3) / (-5, -3) / (-3, 3) / (6, -3) / (-3, -5) / (-4, 6) / (0, -3) / (0, -2) / (4, 0) / (-2, -3) / (6, 5) /"
- },
- "139": {
-  "a": [
-   "2,1 / 0,2 / -2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Scallop / Square (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,0)/(0,-2)/(-2,-1)"
- },
- "140": {
-  "a": [
-   "-2,0 / -2,0 / 2,0 / -1,-2 / -3,0 /",
-   "4,0 / 0,-2 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Scallop / Square (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,0)/(2,0)/(2,0)"
- },
- "141": {
-  "a": [
-   "-2,0 / 0,2 / 0,-1 / 3,3 /"
-  ],
-  "name": "2-2-2 / Paired Edges (Odd)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,1)/(0,-2)/(2,0)"
- },
- "142": {
-  "a": [
-   "0,-2 / -2,0 / 0,1 / 3,3 /"
-  ],
-  "name": "2-2-2 / Paired Edges (Even)",
-  "group": "4 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,0)/(0,2)"
- },
- "143": {
-  "a": [
-   "0,1 / -1,0 / -3,0 /"
-  ],
-  "name": "Shield / Square (Odd)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(0,-1)"
- },
- "144": {
-  "a": [
-   "0,1 / 0,-4 / -2,2 / -2,2 / 4,-1 / 0,-3 / -1,1"
-  ],
-  "name": "Shield / Square (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(-4,1)/(2,-2)/(2,-2)/(0,4)/(0,-1)"
- },
- "145": {
-  "a": [
-   "3,0 / 1,0 / -2,0 / 2,0 / -2,0 / 1,0 / 3,0 / -1,1"
+   "(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(1,0)/(-3,-1)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)"
   ],
   "name": "Kite / Square (Odd)",
   "group": "7 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)"
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)",
+  "cspCaseNumber": 1,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "146": {
+ "2": {
   "a": [
-   "3,1 / -1,0 / 2,0 / -2,0 / 2,0 / -1,0 / -3,0 /"
+   "(3,1)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/",
+   "(1,0)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
   ],
   "name": "Kite / Square (Even)",
   "group": "7 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(-3,-1)"
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(-3,-1)",
+  "cspCaseNumber": 1,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "147": {
+ "3": {
   "a": [
-   "0,2 / 0,-2 / -1,-2 / 2,-3 / -2,-1 / -3,0 / -1,1"
+   "(0,2)/(0,-2)/(-1,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)"
   ],
   "name": "7-1 / Star (Odd)",
   "group": "6 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(1,2)/(0,2)/(0,-2)"
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,2)/(0,2)/(0,-2)",
+  "cspCaseNumber": 2,
+  "parity": "Odd",
+  "solutionZ2": [
+   false
+  ]
  },
- "148": {
+ "4": {
   "a": [
-   "/ 0,-2 / -1,-2 / 2,-3 / -2,-1 / -3,0 / -1,1"
+   "/(0,-2)/(-1,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(0,-1)/(2,0)/(2,1)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
   ],
   "name": "7-1 / Star (Even)",
   "group": "6 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,3)/(1,2)/(0,2)/"
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,2)/(0,2)/",
+  "cspCaseNumber": 2,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "149": {
+ "5": {
   "a": [
-   "1,2 / 4,0 / 1,0 / 3,-2 / 2,1 / 0,3 /",
-   "-4,2 / 2,-2 / -3,-2 / -2,3 / -1,-2 / -3,0 /",
-   "(-5, -4) / (0, 4) / (1, 0) / (-2, 3) / (-1, -2) / (-3, 0) /"
-  ],
-  "name": "5-3 / Star (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-1,0)/(-4,0)/(-1,-2)"
- },
- "150": {
-  "a": [
-   "1,0 / 4,0 / 1,0 / 3,-2 / 2,1 / 0,3 /",
-   "-4,0 / 2,-2 / -3,-2 / -2,3 / -1,-2 / -3,0 /",
-   "(-5, 6) / (0, 4) / (1, 0) / (-2, 3) / (-1, -2) / (-3, 0) /"
-  ],
-  "name": "5-3 / Star (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(-2,-1)/(-3,2)/(-1,0)/(-4,0)/(-1,0)"
- },
- "151": {
-  "a": [
-   "/ -1,0 / 2,0 / 0,-2 / 0,1 / 0,3 /"
-  ],
-  "name": "2-2-2 / Perpendicular Edges (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(0,-1)/(0,2)/(-2,0)/(1,0)/"
- },
- "152": {
-  "a": [
-   "0,2 / 1,0 / -2,0 / 0,2 / 0,-1 / 0,-3 / -1,1"
-  ],
-  "name": "2-2-2 / Perpendicular Edges (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(0,1)/(0,-2)/(2,0)/(-1,0)/(0,-2)"
- },
- "153": {
-  "a": [
-   "0,1 / 2,0 / 2,0 / -2,0 / 2,0 / -1,0 / -3,0 /"
-  ],
-  "name": "Barrel / Square (Odd)",
-  "group": "7 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(-2,0)/(0,-1)"
- },
- "154": {
-  "a": [
-   "/ -2,0 / -2,0 / 2,0 / -2,0 / 1,0 / 3,0 / -1,1"
-  ],
-  "name": "Barrel / Square (Even)",
-  "group": "7 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(2,0)/"
- },
- "155": {
-  "a": [
-   "-2,-2 / 0,1 / 2,2 / -1,0 / -3,-3 /"
-  ],
-  "name": "Right Pawn / Right Pawn (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,0)/(-2,-2)/(0,-1)/(2,2)"
- },
- "156": {
-  "a": [
-   "-2,-2 / 0,-1 / 2,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Right Pawn / Right Pawn (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(-2,-2)/(0,1)/(2,2)"
- },
- "157": {
-  "a": [
-   "2,2 / -1,0 / -2,-2 / 0,1 / 3,3 /"
-  ],
-  "name": "Left Pawn / Left Pawn (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,2)/(1,0)/(-2,-2)"
- },
- "158": {
-  "a": [
-   "2,2 / 1,0 / -2,-2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Left Pawn / Left Pawn (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,2)/(-1,0)/(-2,-2)"
- },
- "159": {
-  "a": [
-   "-2,1 / 0,-1 / 2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Right Pawn / Square (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(-2,0)/(0,1)/(2,-1)"
- },
- "160": {
-  "a": [
-   "-2,1 / 2,-3 / -2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Right Pawn / Square (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(2,0)/(-2,3)/(2,-1)"
- },
- "161": {
-  "a": [
-   "2,0 / 1,0 / -2,0 / -1,-2 / -3,0 /"
-  ],
-  "name": "Left Pawn / Square (Odd)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,0)/(1,2)/(2,0)/(-1,0)/(-2,0)"
- },
- "162": {
-  "a": [
-   "2,0 / 3,-2 / 2,0 / -2,-1 / -3,0 / -1,1"
-  ],
-  "name": "Left Pawn / Square (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,1)/(-2,0)/(-3,2)/(-2,0)"
- },
- "163": {
-  "a": [
-   "/ 2,4 / -2,-1 / 3,3 /"
+   "(0,2)/(-4,-2)/(-1,-2)/(-3,-3)/",
+   "/(2,4)/(-1,-2)/(-3,-3)/"
   ],
   "name": "8 / Star (Odd)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(-2,-4)/"
+  "scramble": "/(3,3)/(1,2)/(4,2)/(0,-2)",
+  "cspCaseNumber": 3,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "164": {
+ "6": {
   "a": [
-   "0,2 / 2,4 / -2,-1 / 3,3 /"
+   "/(-4,-2)/(-1,-2)/(-3,-3)/",
+   "(0,-6)/(-2,-4)/(1,2)/(-3,-3)/"
   ],
   "name": "8 / Star (Even)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(2,1)/(-2,-4)/(0,-2)"
+  "scramble": "/(3,3)/(1,2)/(4,2)/",
+  "cspCaseNumber": 3,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "165": {
+ "7": {
   "a": [
-   "/ 2,4 / 4,-1 / -3,0 / -1,1"
+   "(0,2)/(-4,-2)/(-1,4)/(-3,0)/",
+   "/(2,4)/(-1,4)/(-3,0)/"
   ],
   "name": "6-2 / Star (Odd)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(-2,-4)/"
+  "scramble": "/(3,0)/(1,-4)/(4,2)/(0,-2)",
+  "cspCaseNumber": 4,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
  },
- "166": {
+ "8": {
   "a": [
-   "0,2 / 2,4 / 4,-1 / -3,0 / -1,1"
+   "(0,-6)/(4,2)/(-4,1)/(3,0)/",
+   "/(-4,-2)/(-1,4)/(-3,0)/"
   ],
   "name": "6-2 / Star (Even)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(-2,-4)/(0,-2)"
+  "scramble": "/(3,0)/(1,-4)/(4,2)/",
+  "cspCaseNumber": 4,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
  },
- "167": {
+ "9": {
   "a": [
-   "6,0 / 1,0 / 2,-2 / -2,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Muffin / Muffin (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(-1,0)/(-6,0)"
- },
- "168": {
-  "a": [
-   "6,0 / 0,-2 / -3,-3 /"
-  ],
-  "name": "Muffin / Muffin (Even)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(0,2)/(-6,0)"
- },
- "169": {
-  "a": [
-   "/ -2,0 / -3,0 / -1,1"
-  ],
-  "name": "Muffin / Square (Odd)",
-  "group": "3 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(2,0)/"
- },
- "170": {
-  "a": [
-   "1,1 / 5,0 / -2,2 / 2,-2 / 4,-1 / -3,0 / -1,1"
-  ],
-  "name": "Muffin / Square (Even)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(3,0)/(-4,1)/(-2,2)/(2,-2)/(-5,0)/(-1,-1)"
- },
- "171": {
-  "a": [
-   "-3,0 / -3,-3 /"
-  ],
-  "name": "Barrel / Barrel (Odd)",
-  "group": "2 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(3,0)"
- },
- "172": {
-  "a": [
-   "-2,2 / 2,-2 / -2,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Barrel / Barrel (Even)",
-  "group": "5 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(2,-2)"
- },
- "173": {
-  "a": [
-   "-3,3 / -2,-1 / 2,-2 / -2,2 / -1,-2 / -3,-3 /"
-  ],
-  "name": "Kite / Kite (Odd)",
-  "group": "6 Slices",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(2,1)/(3,-3)"
- },
- "174": {
-  "a": [
-   "0,6 /"
-  ],
-  "name": "Kite / Kite (Even)",
-  "group": "1 Slice",
-  "algset": "Cubeshape Parity",
-  "scramble": "/(0,-6)"
- },
- "175": {
-  "a": [
-   "/ -2,-2 / 0,1 / 3,3 /",
-   "(-2, -2) / (2, 2) / (-2, -1) / (3, 3) /"
+   "(2,0)/(-2,-2)/(-1,-2)/(-3,-3)/",
+   "(0,2)/(-2,-2)/(0,1)/(3,3)/",
+   "(-2,0)/(2,2)/(1,2)/(-3,-3)/"
   ],
   "name": "4-4 / Star (Odd)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,2)/"
+  "scramble": "/(3,3)/(1,2)/(2,2)/(-2,0)",
+  "cspCaseNumber": 5,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   false
+  ]
  },
- "176": {
+ "10": {
   "a": [
-   "0,2 / -2,-2 / 0,1 / 3,3 /",
-   "-2,0 / 2,2 / -2,-1 / 3,3 /"
+   "/(-2,-2)/(0,1)/(3,3)/",
+   "(2,2)/(-2,-2)/(-1,-2)/(-3,-3)/",
+   "/(2,2)/(-1,0)/(-3,-3)/"
   ],
   "name": "4-4 / Star (Even)",
   "group": "4 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(-3,-3)/(0,-1)/(2,2)/(0,-2)"
+  "scramble": "/(-3,-3)/(0,-1)/(2,2)/",
+  "cspCaseNumber": 5,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
  },
- "177": {
+ "11": {
   "a": [
-   "-2,0 / 3,0 / 0,2 / 0,-2 / 0,1 / 0,3 /"
+   "(0,2)/(0,-4)/(-1,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(1,0)/(4,0)/(1,0)/(3,-2)/(2,1)/(0,3)/",
+   "(-1,0)/(-4,0)/(-1,-2)/(-3,2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "5-3 / Star (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,0)/(0,4)/(0,-2)",
+  "cspCaseNumber": 6,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   false
+  ]
+ },
+ "12": {
+  "a": [
+   "/(0,-4)/(-1,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(-5,0)/(0,4)/(1,0)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(2,0)/(0,4)/(1,2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "5-3 / Star (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,0)/(0,4)/",
+  "cspCaseNumber": 6,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   false
+  ]
+ },
+ "13": {
+  "a": [
+   "(0,2)/(1,0)/(-2,0)/(-1,-2)/(0,1)/(0,3)/",
+   "(2,-4)/(0,1)/(-2,0)/(-2,-1)/(0,1)/(3,0)/",
+   "(2,0)/(1,0)/(0,-2)/(-1,4)/(0,1)/(0,3)/"
+  ],
+  "name": "2-2-2 / Perpendicular Edges (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(1,2)/(2,0)/(-1,0)/(0,-2)",
+  "cspCaseNumber": 7,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "14": {
+  "a": [
+   "/(-1,0)/(2,0)/(0,-2)/(0,1)/(0,3)/",
+   "(2,-6)/(0,-1)/(2,0)/(-4,1)/(-1,0)/(-3,0)/",
+   "/(-1,0)/(0,2)/(0,4)/(0,1)/(0,3)/"
+  ],
+  "name": "2-2-2 / Perpendicular Edges (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(0,2)/(-2,0)/(1,0)/",
+  "cspCaseNumber": 7,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "15": {
+  "a": [
+   "(-2,0)/(3,0)/(0,2)/(0,-2)/(0,1)/(0,3)/",
+   "(0,6)/(6,-3)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(0,2)/(-3,6)/(0,2)/(0,-2)/(0,1)/(0,3)/"
   ],
   "name": "2-2-2 / Parallel Edges (Odd)",
   "group": "6 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(0,-3)/(0,-1)/(0,2)/(0,-2)/(-3,0)/(2,0)"
+  "scramble": "/(0,-3)/(0,-1)/(0,2)/(0,-2)/(-3,0)/(2,0)",
+  "cspCaseNumber": 8,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
  },
- "178": {
+ "16": {
   "a": [
-   "-2,0 / -3,0 / 0,-2 / 0,2 / 0,-1 / 0,-3 / -1,1"
+   "(-6,0)/(0,-3)/(-2,0)/(2,0)/(-1,0)/(-3,0)/",
+   "(-2,0)/(-3,0)/(0,-2)/(0,2)/(0,-1)/(0,-3)/(-1,1)",
+   "(0,6)/(6,3)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
   ],
   "name": "2-2-2 / Parallel Edges (Even)",
   "group": "6 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "(1,-1)/(0,3)/(0,1)/(0,-2)/(0,2)/(3,0)/(2,0)"
+  "scramble": "(1,-1)/(0,3)/(0,1)/(0,-2)/(0,2)/(3,0)/(2,0)",
+  "cspCaseNumber": 8,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "17": {
+  "a": [
+   "(0,6)/(-4,0)/(1,2)/(-2,0)/(-4,1)/(3,0)/",
+   "(1,-4)/(1,-2)/(2,1)/(2,-2)/(1,0)/(-3,-3)/",
+   "(0,-6)/(0,-4)/(2,1)/(0,-2)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Muffin / Right Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-1,-2)/(4,0)/(0,-6)",
+  "cspCaseNumber": 9,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "18": {
+  "a": [
+   "(0,6)/(-4,0)/(-1,0)/(2,0)/(1,-4)/(0,3)/(-1,1)",
+   "(1,-4)/(1,-2)/(0,-1)/(0,2)/(-1,-2)/(-3,-3)/",
+   "(0,-6)/(0,-4)/(0,-1)/(0,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Muffin / Right Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(1,0)/(4,0)/(0,-6)",
+  "cspCaseNumber": 9,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "19": {
+  "a": [
+   "/(-4,0)/(-1,-2)/(2,0)/(1,-4)/(0,3)/(-1,1)",
+   "(6,-2)/(-1,2)/(-2,-1)/(-2,2)/(-1,0)/(-3,-3)/",
+   "(-6,-6)/(0,-4)/(-2,-1)/(0,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Muffin / Left Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(1,2)/(4,0)/",
+  "cspCaseNumber": 10,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "20": {
+  "a": [
+   "/(-4,0)/(1,0)/(-2,0)/(-4,1)/(3,0)/",
+   "(6,-2)/(-1,2)/(0,1)/(0,-2)/(1,2)/(-3,-3)/",
+   "(-6,-6)/(0,-4)/(0,1)/(0,-2)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Muffin / Left Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-1,0)/(4,0)/",
+  "cspCaseNumber": 10,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "21": {
+  "a": [
+   "(0,3)/(-4,-1)/(2,0)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(1,-3)/(-1,-2)/(0,2)/(0,-2)/(1,2)/(-3,-3)/",
+   "(3,-5)/(-2,-1)/(2,0)/(-2,0)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Muffin / Kite (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-2,0)/(4,1)/(0,-3)",
+  "cspCaseNumber": 11,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "22": {
+  "a": [
+   "(0,3)/(-4,1)/(-2,0)/(2,0)/(1,2)/(-3,-3)/",
+   "(1,-3)/(1,-2)/(0,-2)/(0,2)/(-1,-2)/(-3,-3)/",
+   "(3,-5)/(-2,1)/(-2,0)/(2,0)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Muffin / Kite (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(2,0)/(4,-1)/(0,-3)",
+  "cspCaseNumber": 11,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "23": {
+  "a": [
+   "/(2,3)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(0,-2)/(-2,0)/(0,2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(0,-6)/(3,2)/(0,2)/(0,-2)/(0,1)/(0,3)/"
+  ],
+  "name": "Muffin / Barrel (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(-2,-3)/",
+  "cspCaseNumber": 12,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "24": {
+  "a": [
+   "(0,-5)/(4,3)/(-2,0)/(2,0)/(-1,0)/(-3,0)/",
+   "/(2,-3)/(-2,0)/(2,0)/(-1,0)/(-3,0)/",
+   "(-5,2)/(2,0)/(0,-2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Muffin / Barrel (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,3)/",
+  "cspCaseNumber": 12,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "25": {
+  "a": [
+   "(6,-4)/(2,0)/(3,-2)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(2,0)/(0,2)/(-2,3)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Kite / Right Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(-3,2)/(-2,0)/(-6,4)",
+  "cspCaseNumber": 13,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "26": {
+  "a": [
+   "(2,0)/(0,2)/(0,1)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(6,-4)/(2,0)/(1,0)/(-2,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Kite / Right Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(-1,0)/(-2,0)/(-6,4)",
+  "cspCaseNumber": 13,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "27": {
+  "a": [
+   "(0,-2)/(-2,0)/(-3,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(4,-6)/(0,-2)/(2,-3)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Kite / Left Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(3,-2)/(2,0)/(0,2)",
+  "cspCaseNumber": 14,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "28": {
+  "a": [
+   "(0,-2)/(-2,0)/(-1,0)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(4,-6)/(0,-2)/(0,-1)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Kite / Left Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(1,0)/(2,0)/(0,2)",
+  "cspCaseNumber": 14,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "29": {
+  "a": [
+   "(2,-3)/(0,2)/(-2,-1)/(-2,2)/(-1,0)/(-3,-3)/",
+   "(2,-3)/(0,2)/(0,1)/(-2,0)/(2,-2)/(1,2)/(-3,-3)/",
+   "(3,2)/(2,0)/(-1,-2)/(4,0)/(1,0)/(-3,-3)/",
+   "(3,2)/(2,0)/(1,0)/(0,-2)/(-2,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Barrel / Right Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(2,-2)/(2,1)/(0,-2)/(-2,3)",
+  "cspCaseNumber": 15,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "30": {
+  "a": [
+   "(2,-3)/(0,2)/(0,1)/(0,-2)/(1,2)/(-3,-3)/",
+   "(3,2)/(2,0)/(1,0)/(-2,0)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Barrel / Right Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(0,2)/(0,-1)/(0,-2)/(-2,3)",
+  "cspCaseNumber": 15,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "31": {
+  "a": [
+   "(-2,-3)/(0,-2)/(2,1)/(2,-2)/(1,0)/(-3,-3)/",
+   "(-2,-3)/(0,-2)/(0,-1)/(2,0)/(-2,2)/(-1,-2)/(-3,-3)/",
+   "(3,4)/(-2,0)/(1,2)/(-4,0)/(-1,0)/(-3,-3)/",
+   "(3,4)/(-2,0)/(-1,0)/(0,2)/(2,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Barrel / Left Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,0)/(-2,2)/(-2,-1)/(0,2)/(2,3)",
+  "cspCaseNumber": 16,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "32": {
+  "a": [
+   "(3,4)/(-2,0)/(-1,0)/(2,0)/(1,2)/(-3,-3)/",
+   "(-2,-3)/(0,-2)/(0,-1)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Barrel / Left Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(0,-2)/(0,1)/(0,2)/(2,3)",
+  "cspCaseNumber": 16,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "33": {
+  "a": [
+   "(0,-4)/(-4,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(-4,0)/(0,-4)/(0,2)/(0,-2)/(0,1)/(0,3)/"
+  ],
+  "name": "Right Fist / Right Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(4,0)/(0,4)",
+  "cspCaseNumber": 17,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "34": {
+  "a": [
+   "(2,6)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Right Fist / Right Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(-2,-6)",
+  "cspCaseNumber": 17,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "35": {
+  "a": [
+   "(4,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(0,4)/(0,-2)/(0,2)/(0,-2)/(0,1)/(0,3)/"
+  ],
+  "name": "Left Fist / Left Fist (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-4,0)",
+  "cspCaseNumber": 18,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "36": {
+  "a": [
+   "(6,-2)/(4,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Left Fist / Left Fist (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-4,0)/(-6,2)",
+  "cspCaseNumber": 18,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "37": {
+  "a": [
+   "(4,0)/(4,0)/(-1,-2)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(0,-2)/(0,4)/(-2,-1)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Left Fist / Square (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(1,2)/(-4,0)/(-4,0)",
+  "cspCaseNumber": 19,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "38": {
+  "a": [
+   "(-2,0)/(0,-2)/(0,1)/(-1,4)/(0,1)/(0,3)/",
+   "(4,0)/(4,0)/(-3,0)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(0,4)/(-2,0)/(1,0)/(-4,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Left Fist / Square (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(1,-4)/(0,-1)/(0,2)/(2,0)",
+  "cspCaseNumber": 19,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "39": {
+  "a": [
+   "(2,1)/(-4,0)/(1,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(1,-4)/(0,-4)/(2,1)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Right Fist / Square (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(-1,-2)/(4,0)/(-2,-1)",
+  "cspCaseNumber": 20,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "40": {
+  "a": [
+   "(-4,1)/(0,2)/(0,-1)/(0,4)/(0,1)/(0,3)/",
+   "(2,1)/(-4,0)/(3,0)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(1,2)/(2,0)/(-1,0)/(-2,0)/(0,1)/(3,0)/"
+  ],
+  "name": "Right Fist / Square (Even)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(0,-4)/(0,1)/(0,-2)/(4,-1)",
+  "cspCaseNumber": 20,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "41": {
+  "a": [
+   "/(-2,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "/(0,-2)/(0,-2)/(0,2)/(0,-2)/(0,1)/(0,3)/"
+  ],
+  "name": "Barrel / Square (Odd)",
+  "group": "7 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(2,0)/",
+  "cspCaseNumber": 21,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "42": {
+  "a": [
+   "(1,0)/(0,2)/(0,2)/(0,-2)/(-1,-2)/(0,1)/(0,3)/",
+   "(0,1)/(2,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Barrel / Square (Even)",
+  "group": "7 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(-2,0)/(0,-1)",
+  "cspCaseNumber": 21,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "43": {
+  "a": [
+   "(2,-4)/(-2,-3)/(-3,2)/(2,1)/(0,3)/",
+   "(2,-4)/(-3,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "6 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(3,-2)/(2,3)/(-2,4)",
+  "cspCaseNumber": 22,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "44": {
+  "a": [
+   "/(-3,-4)/(-2,3)/(-1,-2)/(-3,0)/",
+   "/(3,2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "6 / Perpendicular Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,4)/",
+  "cspCaseNumber": 22,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "45": {
+  "a": [
+   "(-4,0)/(0,4)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(-6,2)/(4,0)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "6 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,-4)/(4,0)",
+  "cspCaseNumber": 23,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "46": {
+  "a": [
+   "/(0,-4)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(-6,-6)/(-4,0)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "6 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(0,4)/",
+  "cspCaseNumber": 23,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "47": {
+  "a": [
+   "(-4,0)/(-1,4)/(4,0)/(1,0)/(-3,-3)/",
+   "(-6,2)/(4,-1)/(-2,2)/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Left 5-1 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,0)/(-4,0)/(1,-4)/(4,0)",
+  "cspCaseNumber": 24,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "48": {
+  "a": [
+   "(6,6)/(0,3)/(0,4)/(2,1)/(0,3)/",
+   "/(3,0)/(4,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Left 5-1 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(0,-4)/(0,-3)/(-6,-6)",
+  "cspCaseNumber": 24,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "49": {
+  "a": [
+   "(-2,0)/(1,-4)/(-4,0)/(-1,0)/(-3,-3)/",
+   "(-6,4)/(-4,1)/(2,-2)/(1,0)/(-3,-3)/"
+  ],
+  "name": "Right 5-1 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(4,0)/(-1,4)/(2,0)",
+  "cspCaseNumber": 25,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "50": {
+  "a": [
+   "(0,6)/(0,-3)/(0,-4)/(-2,-1)/(0,-3)/(-1,1)",
+   "(0,-6)/(-3,0)/(-4,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Right 5-1 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(0,4)/(0,3)/(0,-6)",
+  "cspCaseNumber": 25,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "51": {
+  "a": [
+   "(6,-4)/(2,-3)/(-3,2)/(2,1)/(0,3)/",
+   "(2,0)/(-3,2)/(2,-3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Left 4-2 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(3,-2)/(-2,3)/(-6,4)",
+  "cspCaseNumber": 26,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "52": {
+  "a": [
+   "(-4,6)/(0,3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(0,2)/(3,0)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Left 4-2 / Perpendicular Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,2)/(0,-3)/(4,-6)",
+  "cspCaseNumber": 26,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "53": {
+  "a": [
+   "(6,6)/(-2,3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "/(3,-2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Right 4-2 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,2)/(2,-3)/(-6,-6)",
+  "cspCaseNumber": 27,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "54": {
+  "a": [
+   "(2,-2)/(-3,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(4,-4)/(0,-3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Right 4-2 / Perpendicular Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(3,-2)/(0,3)/(-4,4)",
+  "cspCaseNumber": 27,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "55": {
+  "a": [
+   "(-1,4)/(0,2)/(-3,0)/(-2,-1)/(0,-3)/(-1,1)",
+   "(-2,5)/(2,0)/(0,-3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "3-3 / Paired Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(3,0)/(0,-2)/(1,-4)",
+  "cspCaseNumber": 28,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "56": {
+  "a": [
+   "(-1,0)/(0,-2)/(3,0)/(2,1)/(0,3)/",
+   "(-6,5)/(-2,0)/(0,3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "3-3 / Paired Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(-3,0)/(0,2)/(1,0)",
+  "cspCaseNumber": 28,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "57": {
+  "a": [
+   "(4,0)/(-1,2)/(2,0)/(1,2)/(-3,-3)/",
+   "(-6,-2)/(2,-1)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "3-3 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(1,-2)/(-4,0)",
+  "cspCaseNumber": 29,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "58": {
+  "a": [
+   "(6,0)/(1,-2)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(-6,0)/(-2,1)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "3-3 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,2)/(-6,0)",
+  "cspCaseNumber": 29,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "59": {
+  "a": [
+   "(5,6)/(-2,3)/(0,4)/(2,1)/(0,3)/",
+   "(0,-1)/(3,-2)/(4,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "4-1-1 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(0,-4)/(2,-3)/(-5,-6)",
+  "cspCaseNumber": 30,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "60": {
+  "a": [
+   "(0,-3)/(-3,2)/(-4,0)/(-1,-2)/(-3,0)/",
+   "(3,6)/(2,-3)/(0,-4)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "4-1-1 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(0,4)/(-2,3)/(-3,-6)",
+  "cspCaseNumber": 30,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "61": {
+  "a": [
+   "(3,6)/(-2,2)/(0,4)/(2,1)/(0,3)/",
+   "(0,-2)/(0,-5)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(0,-3)/(2,-2)/(4,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "3-1-2 / Paired Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(0,-4)/(2,-2)/(-3,-6)",
+  "cspCaseNumber": 31,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "62": {
+  "a": [
+   "(2,-3)/(2,0)/(-4,1)/(-1,0)/(-3,0)/",
+   "(3,-4)/(0,2)/(0,4)/(0,1)/(0,3)/",
+   "(3,2)/(0,2)/(0,-4)/(0,1)/(0,3)/"
+  ],
+  "name": "3-1-2 / Paired Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(0,-4)/(0,-2)/(-3,4)",
+  "cspCaseNumber": 31,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "63": {
+  "a": [
+   "(6,-2)/(2,-2)/(0,-4)/(-2,-1)/(0,-3)/(-1,1)",
+   "(-3,6)/(0,5)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "3-2-1 / Paired Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(0,4)/(-2,2)/(-6,2)",
+  "cspCaseNumber": 32,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "64": {
+  "a": [
+   "(2,0)/(-2,0)/(-4,0)/(-1,0)/(-3,0)/",
+   "(-4,0)/(-2,0)/(4,0)/(-1,0)/(-3,0)/",
+   "(6,-4)/(0,-2)/(-1,4)/(0,1)/(0,3)/",
+   "(6,2)/(0,-2)/(-1,0)/(0,1)/(0,3)/"
+  ],
+  "name": "3-2-1 / Paired Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(1,-4)/(0,2)/(-6,4)",
+  "cspCaseNumber": 32,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   true,
+   false,
+   false
+  ]
+ },
+ "65": {
+  "a": [
+   "(3,0)/(3,2)/(0,-4)/(0,1)/(0,3)/",
+   "(-3,6)/(2,0)/(-2,0)/(2,0)/(0,3)/",
+   "(-6,-3)/(2,3)/(0,1)/(-1,0)/(-3,0)/",
+   "(0,3)/(0,2)/(0,-2)/(0,2)/(3,0)/(-1,1)"
+  ],
+  "name": "3-1-2 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(0,4)/(-3,-2)/(-3,0)",
+  "cspCaseNumber": 33,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "66": {
+  "a": [
+   "(6,0)/(1,-4)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(-6,0)/(-4,1)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "3-1-2 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,4)/(-6,0)",
+  "cspCaseNumber": 33,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "67": {
+  "a": [
+   "(6,0)/(-3,-2)/(-1,0)/(0,1)/(0,3)/",
+   "(0,6)/(-2,0)/(2,0)/(-2,0)/(0,-3)/(-1,1)",
+   "(-6,0)/(-2,-3)/(4,0)/(-1,0)/(-3,0)/",
+   "(0,-6)/(0,-2)/(0,2)/(0,-2)/(-3,0)/"
+  ],
+  "name": "3-2-1 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-1)/(1,0)/(3,2)/(-6,0)",
+  "cspCaseNumber": 34,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "68": {
+  "a": [
+   "(3,0)/(-1,4)/(2,0)/(1,2)/(-3,-3)/",
+   "(-6,-3)/(4,-1)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "3-2-1 / Parallel Edges (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(1,-4)/(-3,0)",
+  "cspCaseNumber": 34,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "69": {
+  "a": [
+   "(2,6)/(3,2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(0,-4)/(2,3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Scallop / Right Pawn (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(-3,-2)/(-2,-6)",
+  "cspCaseNumber": 35,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "70": {
+  "a": [
+   "(4,0)/(-1,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(6,-2)/(-2,-1)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Scallop / Right Pawn (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(3,-2)/(2,1)/(-6,2)",
+  "cspCaseNumber": 35,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "71": {
+  "a": [
+   "(4,0)/(-3,-2)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(-6,-2)/(-2,-3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Scallop / Left Pawn (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,2)/(-4,0)",
+  "cspCaseNumber": 36,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "72": {
+  "a": [
+   "(0,-4)/(2,1)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(2,-6)/(1,2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Scallop / Left Pawn (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(-3,2)/(-2,-1)/(0,4)",
+  "cspCaseNumber": 36,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "73": {
+  "a": [
+   "(2,0)/(0,2)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(-6,-4)/(2,0)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Scallop / Shield (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(0,-2)/(-2,0)",
+  "cspCaseNumber": 37,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "74": {
+  "a": [
+   "(2,-2)/(-2,0)/(0,2)/(-1,-2)/(-3,-3)/",
+   "(4,-4)/(0,-2)/(2,0)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Scallop / Shield (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(0,2)/(-4,4)",
+  "cspCaseNumber": 37,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "75": {
+  "a": [
+   "(2,0)/(0,-2)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(-6,-4)/(-2,0)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Scallop / Muffin (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,2)/(-2,0)",
+  "cspCaseNumber": 38,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "76": {
+  "a": [
+   "(1,-4)/(2,0)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(2,-5)/(0,2)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Scallop / Muffin (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(0,-2)/(-2,5)",
+  "cspCaseNumber": 38,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "77": {
+  "a": [
+   "(4,4)/(-3,2)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(-2,-2)/(2,-3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Scallop / Left Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,-2)/(-4,-4)",
+  "cspCaseNumber": 39,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "78": {
+  "a": [
+   "(2,6)/(3,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(0,-4)/(0,3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Scallop / Left Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(-3,0)/(-2,-6)",
+  "cspCaseNumber": 39,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "79": {
+  "a": [
+   "(2,2)/(3,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(-4,-4)/(-2,3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Scallop / Right Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(-3,2)/(-2,-2)",
+  "cspCaseNumber": 40,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "80": {
+  "a": [
+   "(-6,-2)/(0,-3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(4,0)/(-3,0)/(-2,3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Scallop / Right Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,0)/(-4,0)",
+  "cspCaseNumber": 40,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "81": {
+  "a": [
+   "(4,0)/(0,-2)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(0,-2)/(-2,0)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Scallop / Square (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(0,2)/(-4,0)",
+  "cspCaseNumber": 41,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "82": {
+  "a": [
+   "(1,-4)/(2,0)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(2,1)/(0,2)/(-2,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Scallop / Square (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(0,-2)/(-2,-1)",
+  "cspCaseNumber": 41,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "83": {
+  "a": [
+   "(2,-2)/(0,-2)/(1,0)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(4,-4)/(-2,0)/(0,1)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left Pawn / Shield (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,0)/(0,2)/(-2,2)",
+  "cspCaseNumber": 42,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "84": {
+  "a": [
+   "(2,-4)/(1,0)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(2,-4)/(0,1)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left Pawn / Shield (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,0)/(-2,4)",
+  "cspCaseNumber": 42,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "85": {
+  "a": [
+   "(4,-2)/(0,2)/(-1,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(4,-2)/(2,0)/(0,-1)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Right Pawn / Shield (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,0)/(0,-2)/(-4,2)",
+  "cspCaseNumber": 43,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "86": {
+  "a": [
+   "(4,0)/(-1,0)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(-6,-2)/(0,-1)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Right Pawn / Shield (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,0)/(-4,0)",
+  "cspCaseNumber": 43,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "87": {
+  "a": [
+   "(-2,-2)/(0,-1)/(2,2)/(-1,-2)/(-3,-3)/",
+   "(4,4)/(-1,0)/(2,2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Right Pawn / Right Pawn (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(-2,-2)/(0,1)/(2,2)",
+  "cspCaseNumber": 44,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "88": {
+  "a": [
+   "(-2,-2)/(0,1)/(2,2)/(-1,0)/(-3,-3)/",
+   "(4,4)/(1,0)/(2,2)/(0,-1)/(3,3)/"
+  ],
+  "name": "Right Pawn / Right Pawn (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(-2,-2)/(0,-1)/(2,2)",
+  "cspCaseNumber": 44,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "89": {
+  "a": [
+   "(-4,-4)/(0,1)/(-2,-2)/(1,2)/(-3,-3)/",
+   "(2,2)/(1,0)/(-2,-2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Left Pawn / Left Pawn (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(2,2)/(0,-1)/(4,4)",
+  "cspCaseNumber": 45,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "90": {
+  "a": [
+   "(-4,-4)/(0,-1)/(2,2)/(-1,0)/(-3,-3)/",
+   "(2,2)/(-1,0)/(-2,-2)/(0,1)/(3,3)/"
+  ],
+  "name": "Left Pawn / Left Pawn (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(-2,-2)/(0,1)/(4,4)",
+  "cspCaseNumber": 45,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "91": {
+  "a": [
+   "(4,0)/(-1,-4)/(2,0)/(1,2)/(-3,-3)/",
+   "(4,-5)/(1,2)/(-4,0)/(-1,0)/(-3,-3)/",
+   "(-6,-2)/(-4,-1)/(0,2)/(-1,-2)/(-3,-3)/",
+   "(1,-2)/(2,1)/(2,-2)/(1,0)/(-3,-3)/"
+  ],
+  "name": "Right Pawn / Muffin (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(1,4)/(-4,0)",
+  "cspCaseNumber": 46,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "92": {
+  "a": [
+   "(1,-2)/(0,-1)/(0,2)/(-1,-2)/(-3,-3)/",
+   "(4,-5)/(-1,0)/(2,0)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Right Pawn / Muffin (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(1,0)/(-4,5)",
+  "cspCaseNumber": 46,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "93": {
+  "a": [
+   "(2,-5)/(1,4)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(2,0)/(-1,-2)/(4,0)/(1,0)/(-3,-3)/",
+   "(1,-4)/(4,1)/(0,-2)/(1,2)/(-3,-3)/",
+   "(-6,-4)/(-2,-1)/(-2,2)/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Left Pawn / Muffin (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,-4)/(-2,5)",
+  "cspCaseNumber": 47,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "94": {
+  "a": [
+   "(-6,-4)/(0,1)/(0,-2)/(1,2)/(-3,-3)/",
+   "(2,0)/(1,0)/(-2,0)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Left Pawn / Muffin (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,0)/(-2,0)",
+  "cspCaseNumber": 47,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "95": {
+  "a": [
+   "(4,-4)/(2,0)/(-2,0)/(-4,1)/(3,0)/",
+   "(4,0)/(0,2)/(-4,0)/(-1,4)/(-3,0)/",
+   "(2,-2)/(0,2)/(0,-2)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Right Pawn / Right Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-2,0)/(-4,4)",
+  "cspCaseNumber": 48,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "96": {
+  "a": [
+   "(2,-2)/(-2,0)/(0,2)/(-4,1)/(3,0)/",
+   "(4,-4)/(0,-2)/(2,0)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Right Pawn / Right Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(0,2)/(-4,4)",
+  "cspCaseNumber": 48,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "97": {
+  "a": [
+   "(2,-2)/(-2,0)/(2,0)/(1,-4)/(0,3)/(-1,1)",
+   "(4,-4)/(0,-2)/(0,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Left Pawn / Left Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(2,0)/(-2,2)",
+  "cspCaseNumber": 49,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "98": {
+  "a": [
+   "(4,-4)/(2,0)/(0,-2)/(1,-4)/(0,3)/(-1,1)",
+   "(2,-2)/(0,2)/(-2,0)/(-4,1)/(3,0)/"
+  ],
+  "name": "Left Pawn / Left Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(0,-2)/(-2,2)",
+  "cspCaseNumber": 49,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "99": {
+  "a": [
+   "(4,-3)/(-1,-2)/(2,0)/(1,2)/(-3,-3)/",
+   "(4,0)/(-1,-2)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(3,-2)/(-2,-1)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Right Pawn / Kite (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(1,2)/(-4,3)",
+  "cspCaseNumber": 50,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "100": {
+  "a": [
+   "(4,6)/(1,0)/(-4,0)/(-1,0)/(-3,0)/",
+   "(4,0)/(-3,0)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(0,-2)/(0,1)/(0,2)/(-1,0)/(0,-3)/"
+  ],
+  "name": "Right Pawn / Kite (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(4,0)/(-1,0)/(-4,-6)",
+  "cspCaseNumber": 50,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "101": {
+  "a": [
+   "(2,-3)/(1,2)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(2,6)/(1,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(3,-4)/(2,1)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Left Pawn / Kite (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-1,-2)/(-2,3)",
+  "cspCaseNumber": 51,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "102": {
+  "a": [
+   "(-6,-4)/(0,-1)/(1,2)/(-1,0)/(0,-3)/",
+   "(2,0)/(-1,0)/(4,0)/(1,0)/(3,0)/(-1,1)",
+   "(2,6)/(3,0)/(2,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Left Pawn / Kite (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(-4,0)/(1,0)/(-2,0)",
+  "cspCaseNumber": 51,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "103": {
+  "a": [
+   "(0,2)/(2,0)/(3,-2)/(2,-3)/(1,2)/(3,0)/(-1,1)",
+   "(2,-6)/(0,2)/(-2,3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Right Pawn / Barrel (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(-3,2)/(-2,0)/(0,-2)",
+  "cspCaseNumber": 52,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "104": {
+  "a": [
+   "(4,-2)/(2,-1)/(-3,2)/(2,1)/(0,3)/",
+   "(4,-2)/(-1,2)/(2,-3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Right Pawn / Barrel (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,3)/(1,-2)/(-4,2)",
+  "cspCaseNumber": 52,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "105": {
+  "a": [
+   "(6,-2)/(-2,0)/(-3,2)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(4,0)/(0,-2)/(2,-3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left Pawn / Barrel (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,-2)/(2,0)/(-6,2)",
+  "cspCaseNumber": 53,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "106": {
+  "a": [
+   "(2,2)/(1,-2)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(2,-4)/(-2,1)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left Pawn / Barrel (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(-1,2)/(-2,-2)",
+  "cspCaseNumber": 53,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "107": {
+  "a": [
+   "(4,1)/(-3,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(1,-2)/(2,-3)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Right Pawn / Square (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(3,-2)/(-4,-1)",
+  "cspCaseNumber": 54,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "108": {
+  "a": [
+   "(1,-2)/(0,-1)/(0,2)/(2,1)/(0,3)/",
+   "(4,1)/(-1,0)/(2,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Right Pawn / Square (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(1,0)/(-4,-1)",
+  "cspCaseNumber": 54,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "109": {
+  "a": [
+   "(2,0)/(3,-2)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(0,-4)/(-2,3)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Left Pawn / Square (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(-3,2)/(-2,0)",
+  "cspCaseNumber": 55,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "110": {
+  "a": [
+   "(0,-4)/(0,1)/(0,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(2,0)/(1,0)/(-2,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Left Pawn / Square (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(-1,0)/(-2,0)",
+  "cspCaseNumber": 55,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "111": {
+  "a": [
+   "(4,-3)/(-1,-2)/(2,0)/(1,-4)/(0,3)/(-1,1)",
+   "(3,-2)/(-2,-1)/(0,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Shield / Left Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(1,2)/(-4,3)",
+  "cspCaseNumber": 56,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "112": {
+  "a": [
+   "(3,-2)/(0,1)/(0,-2)/(1,-4)/(0,3)/(-1,1)",
+   "(4,-3)/(1,0)/(-2,0)/(-4,1)/(3,0)/"
+  ],
+  "name": "Shield / Left Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-1,0)/(-4,3)",
+  "cspCaseNumber": 56,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "113": {
+  "a": [
+   "(4,-3)/(1,2)/(-2,0)/(-4,1)/(3,0)/",
+   "(3,-2)/(2,1)/(0,-2)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Shield / Right Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-1,-2)/(-4,3)",
+  "cspCaseNumber": 57,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "114": {
+  "a": [
+   "(3,-2)/(0,-1)/(0,2)/(-4,1)/(3,0)/",
+   "(4,-3)/(-1,0)/(2,0)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "Shield / Right Fist (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(1,0)/(-4,3)",
+  "cspCaseNumber": 57,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "115": {
+  "a": [
+   "(-2,0)/(2,0)/(-2,0)/(1,0)/(3,0)/(-1,1)",
+   "(-6,4)/(0,2)/(0,-2)/(0,1)/(0,3)/"
+  ],
+  "name": "Shield / Kite (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)",
+  "cspCaseNumber": 58,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "116": {
+  "a": [
+   "(0,4)/(0,-2)/(-1,-2)/(0,1)/(0,3)/",
+   "(-2,6)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Shield / Kite (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(2,-6)",
+  "cspCaseNumber": 58,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "117": {
+  "a": [
+   "(4,2)/(2,0)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(2,-2)/(0,2)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Shield / Barrel (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(-2,0)/(-4,-2)",
+  "cspCaseNumber": 59,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "118": {
+  "a": [
+   "(4,-2)/(-2,0)/(2,0)/(1,2)/(-3,-3)/",
+   "(4,-2)/(0,-2)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Shield / Barrel (Even)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(2,0)/(-4,2)",
+  "cspCaseNumber": 59,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "119": {
+  "a": [
+   "(0,-2)/(-4,0)/(-1,-2)/(-3,-3)/",
+   "(4,-6)/(0,-4)/(1,2)/(-3,-3)/"
+  ],
+  "name": "6 / Paired Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(4,0)/(0,2)",
+  "cspCaseNumber": 60,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "120": {
+  "a": [
+   "(0,2)/(0,4)/(-1,-2)/(-3,-3)/",
+   "(2,0)/(0,4)/(1,2)/(-3,-3)/"
+  ],
+  "name": "6 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(0,-4)/(-2,0)",
+  "cspCaseNumber": 60,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "121": {
+  "a": [
+   "(3,6)/(0,-4)/(3,2)/(2,1)/(0,3)/",
+   "(0,-3)/(-4,0)/(2,3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Left 5-1 / Paired Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(-2,-1)/(-3,-2)/(0,4)/(-3,-6)",
+  "cspCaseNumber": 61,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "122": {
+  "a": [
+   "(-3,-4)/(-2,3)/(-1,-2)/(-3,0)/",
+   "(2,3)/(3,-2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left 5-1 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,-3)/(3,4)",
+  "cspCaseNumber": 61,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "123": {
+  "a": [
+   "(3,-2)/(0,4)/(-3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(4,-3)/(4,0)/(-2,-3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Right 5-1 / Paired Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(3,2)/(0,-4)/(-3,2)",
+  "cspCaseNumber": 62,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "124": {
+  "a": [
+   "(3,2)/(-3,2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(2,3)/(-3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Right 5-1 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,3)/(2,1)/(3,-2)/(-3,-2)",
+  "cspCaseNumber": 62,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "125": {
+  "a": [
+   "(0,2)/(-2,-4)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(2,0)/(4,2)/(-2,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Left 5-1 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(2,4)/(0,-2)",
+  "cspCaseNumber": 63,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "126": {
+  "a": [
+   "(0,-4)/(-4,0)/(-1,-2)/(-3,0)/",
+   "(2,-6)/(0,-4)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Left 5-1 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(4,0)/(0,4)",
+  "cspCaseNumber": 63,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "127": {
+  "a": [
+   "(6,0)/(2,4)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(0,-6)/(-4,-2)/(2,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Right 5-1 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(-2,-4)/(-6,0)",
+  "cspCaseNumber": 64,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "128": {
+  "a": [
+   "(6,6)/(4,0)/(1,2)/(3,0)/(-1,1)",
+   "/(0,4)/(2,1)/(0,3)/"
+  ],
+  "name": "Right 5-1 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-4,0)/(-6,-6)",
+  "cspCaseNumber": 64,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "129": {
+  "a": [
+   "(-2,-4)/(4,0)/(1,0)/(-3,-3)/",
+   "(2,4)/(-2,2)/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Left 4-2 / Paired Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,0)/(-4,0)/(2,4)",
+  "cspCaseNumber": 65,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "130": {
+  "a": [
+   "(4,-6)/(0,-2)/(1,2)/(-3,-3)/",
+   "(0,-2)/(-2,0)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Left 4-2 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(0,2)",
+  "cspCaseNumber": 65,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "131": {
+  "a": [
+   "(2,-4)/(-4,0)/(-1,0)/(-3,-3)/",
+   "(2,-4)/(2,-2)/(1,0)/(-3,-3)/"
+  ],
+  "name": "Right 4-2 / Paired Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(4,0)/(-2,4)",
+  "cspCaseNumber": 66,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "132": {
+  "a": [
+   "(0,6)/(2,0)/(1,2)/(-3,-3)/",
+   "(0,-6)/(0,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Right 4-2 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(-1,-2)/(-2,0)/(0,-6)",
+  "cspCaseNumber": 66,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "133": {
+  "a": [
+   "(6,6)/(-4,0)/(-2,3)/(1,2)/(3,0)/(-1,1)",
+   "/(0,-4)/(3,-2)/(2,1)/(0,3)/"
+  ],
+  "name": "Left 4-2 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(2,-3)/(4,0)/(-6,-6)",
+  "cspCaseNumber": 67,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "134": {
+  "a": [
+   "(2,6)/(2,3)/(1,2)/(3,0)/(-1,1)",
+   "(0,-4)/(3,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Left 4-2 / Parallel Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,-3)/(-2,-6)",
+  "cspCaseNumber": 67,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "135": {
+  "a": [
+   "(6,6)/(4,0)/(2,-3)/(-1,-2)/(-3,0)/",
+   "/(0,4)/(-3,2)/(-2,-1)/(0,-3)/(-1,1)"
+  ],
+  "name": "Right 4-2 / Parallel Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(-2,3)/(-4,0)/(-6,-6)",
+  "cspCaseNumber": 68,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "136": {
+  "a": [
+   "(0,4)/(-3,-2)/(-2,-1)/(0,-3)/(-1,1)",
+   "(-2,6)/(-2,-3)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Right 4-2 / Parallel Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,3)/(2,-6)",
+  "cspCaseNumber": 68,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "137": {
+  "a": [
+   "(6,-4)/(-2,0)/(-4,1)/(3,0)/",
+   "(2,0)/(0,-2)/(1,-4)/(0,3)/(-1,1)"
+  ],
+  "name": "3-3 / Perpendicular Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,0)/(-6,4)",
+  "cspCaseNumber": 69,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "138": {
+  "a": [
+   "(4,6)/(2,0)/(1,-4)/(0,3)/(-1,1)",
+   "(0,-2)/(0,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "3-3 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(0,-3)/(-1,4)/(-2,0)/(-4,-6)",
+  "cspCaseNumber": 69,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "139": {
+  "a": [
+   "(0,-2)/(-4,0)/(-1,4)/(-3,0)/",
+   "(4,-6)/(0,-4)/(1,-4)/(3,0)/(-1,1)"
+  ],
+  "name": "4-1-1 / Paired Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,-4)/(4,0)/(0,2)",
+  "cspCaseNumber": 70,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "140": {
+  "a": [
+   "(-4,6)/(4,0)/(1,-4)/(3,0)/(-1,1)",
+   "(0,2)/(0,4)/(-1,4)/(-3,0)/"
+  ],
+  "name": "4-1-1 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,4)/(-4,0)/(4,-6)",
+  "cspCaseNumber": 70,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "141": {
+  "a": [
+   "(-3,-4)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(2,3)/(0,-2)/(1,2)/(0,3)/(-1,1)"
+  ],
+  "name": "4-1-1 / Perpendicular Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(3,4)",
+  "cspCaseNumber": 71,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "142": {
+  "a": [
+   "(-1,6)/(2,0)/(1,2)/(3,0)/(-1,1)",
+   "(0,5)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "4-1-1 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,-2)/(-2,0)/(1,-6)",
+  "cspCaseNumber": 71,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "143": {
+  "a": [
+   "(-2,2)/(0,-4)/(-4,1)/(-1,0)/(-3,0)/",
+   "(-4,4)/(-4,0)/(0,4)/(0,1)/(0,3)/"
+  ],
+  "name": "3-1-2 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(4,-1)/(0,4)/(2,-2)",
+  "cspCaseNumber": 72,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "144": {
+  "a": [
+   "(0,4)/(-1,4)/(0,1)/(0,3)/",
+   "(-2,6)/(-4,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "3-1-2 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(4,0)/(2,-6)",
+  "cspCaseNumber": 72,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "145": {
+  "a": [
+   "(-1,0)/(0,4)/(-4,0)/(-1,0)/(-3,0)/",
+   "(-6,5)/(4,0)/(0,2)/(-1,0)/(0,-3)/"
+  ],
+  "name": "3-2-1 / Perpendicular Edges (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(4,0)/(0,-4)/(1,0)",
+  "cspCaseNumber": 73,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "146": {
+  "a": [
+   "(2,5)/(1,2)/(-1,0)/(0,-3)/",
+   "(-1,-4)/(-4,1)/(-1,0)/(-3,0)/"
+  ],
+  "name": "3-2-1 / Perpendicular Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(4,-1)/(1,4)",
+  "cspCaseNumber": 73,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "147": {
+  "a": [
+   "(0,-2)/(-4,-2)/(-1,0)/(-3,-3)/",
+   "(2,4)/(-2,-4)/(-1,0)/(-3,-3)/",
+   "(-2,0)/(-2,0)/(1,0)/(-3,-3)/"
+  ],
+  "name": "2-2-2 / Paired Edges (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(4,2)/(0,2)",
+  "cspCaseNumber": 74,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "148": {
+  "a": [
+   "(-6,0)/(2,0)/(-1,0)/(-3,-3)/",
+   "(-2,0)/(0,2)/(0,-1)/(3,3)/"
+  ],
+  "name": "2-2-2 / Paired Edges (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,-3)/(0,1)/(0,-2)/(2,0)",
+  "cspCaseNumber": 74,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "149": {
+  "a": [
+   "(-4,4)/(0,4)/(-2,0)/(-1,-2)/(-3,-3)/",
+   "(4,2)/(4,0)/(0,-2)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Scallop / Barrel (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,0)/(0,-4)/(4,-4)",
+  "cspCaseNumber": 75,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "150": {
+  "a": [
+   "/(4,0)/(-1,0)/(-3,-3)/",
+   "(-6,0)/(0,4)/(-1,0)/(-3,-3)/",
+   "(0,-6)/(0,4)/(0,-1)/(3,3)/",
+   "/(4,0)/(0,-1)/(3,3)/"
+  ],
+  "name": "Scallop / Barrel (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(-4,0)/",
+  "cspCaseNumber": 75,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false,
+   true,
+   true
+  ]
+ },
+ "151": {
+  "a": [
+   "(4,4)/(0,4)/(-4,0)/(-1,4)/(-3,0)/",
+   "(-2,-2)/(4,0)/(0,-4)/(1,-4)/(3,0)/(-1,1)"
+  ],
+  "name": "Right Pawn / Left Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,-4)/(4,0)/(0,-4)/(-4,-4)",
+  "cspCaseNumber": 76,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "152": {
+  "a": [
+   "(-6,-6)/(0,-4)/(0,1)/(0,3)/",
+   "/(0,1)/(-1,0)/(-3,0)/",
+   "(6,6)/(0,2)/(0,1)/(0,3)/"
+  ],
+  "name": "Right Pawn / Left Fist (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(0,-1)/",
+  "cspCaseNumber": 76,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "153": {
+  "a": [
+   "(2,2)/(0,-4)/(4,0)/(1,-4)/(3,0)/(-1,1)",
+   "(-4,-4)/(-4,0)/(0,4)/(-1,4)/(-3,0)/"
+  ],
+  "name": "Left Pawn / Right Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "(1,-1)/(-3,0)/(-1,4)/(-4,0)/(0,4)/(-2,-2)",
+  "cspCaseNumber": 77,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "154": {
+  "a": [
+   "(-6,-6)/(-2,0)/(-1,0)/(-3,0)/",
+   "(6,6)/(4,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Left Pawn / Right Fist (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-4,0)/(-6,-6)",
+  "cspCaseNumber": 77,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "155": {
+  "a": [
+   "(-4,1)/(-2,3)/(-2,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(-6,0)/(-2,-3)/(-2,2)/(-2,0)/(-1,-2)/(-3,0)/"
+  ],
+  "name": "Shield / Muffin (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(2,-2)/(2,-3)/(4,-1)",
+  "cspCaseNumber": 78,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "156": {
+  "a": [
+   "(-6,0)/(0,-3)/(1,2)/(3,0)/(-1,1)",
+   "(0,6)/(0,-3)/(-1,-2)/(-3,0)/",
+   "(-4,1)/(0,3)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Shield / Muffin (Even)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(0,3)/(0,-6)",
+  "cspCaseNumber": 78,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false,
+   false
+  ]
+ },
+ "157": {
+  "a": [
+   "(2,-2)/(-2,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Scallop / Scallop (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)",
+  "cspCaseNumber": 79,
+  "parity": "Odd",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "158": {
+  "a": [
+   "/(-1,-2)/(-3,-3)/",
+   "(6,6)/(1,2)/(-3,-3)/"
+  ],
+  "name": "Scallop / Scallop (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/",
+  "cspCaseNumber": 79,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "159": {
+  "a": [
+   "(4,6)/(-2,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(2,0)/(2,-2)/(2,0)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Scallop / Kite (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(2,-2)/(-4,-6)",
+  "cspCaseNumber": 80,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "160": {
+  "a": [
+   "/(2,1)/(0,3)/",
+   "(-6,-6)/(-2,-1)/(0,-3)/(-1,1)",
+   "/(-1,-2)/(-3,0)/",
+   "(6,6)/(1,2)/(3,0)/(-1,1)"
+  ],
+  "name": "Scallop / Kite (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/",
+  "cspCaseNumber": 80,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   true,
+   false,
+   false
+  ]
+ },
+ "161": {
+  "a": [
+   "(2,-2)/(-2,2)/(-4,1)/(3,0)/",
+   "(-2,2)/(-2,2)/(1,-4)/(3,0)/(-1,1)"
+  ],
+  "name": "Left Pawn / Right Pawn (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)",
+  "cspCaseNumber": 81,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "162": {
+  "a": [
+   "/(-4,1)/(3,0)/",
+   "/(-1,4)/(-3,0)/"
+  ],
+  "name": "Left Pawn / Right Pawn (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/",
+  "cspCaseNumber": 81,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "163": {
+  "a": [
+   "(4,-2)/(-4,2)/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Shield / Shield (Odd)",
+  "group": "4 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(4,-2)/(-4,2)",
+  "cspCaseNumber": 82,
+  "parity": "Odd",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "164": {
+  "a": [
+   "/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Shield / Shield (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/",
+  "cspCaseNumber": 82,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "165": {
+  "a": [
+   "(2,0)/(4,0)/(2,-2)/(-2,2)/(-4,1)/(3,0)/",
+   "(4,0)/(0,4)/(0,4)/(-4,0)/(-1,0)/(-3,0)/",
+   "(1,0)/(0,-4)/(2,-2)/(-2,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Shield / Square (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)/(-4,0)/(-2,0)",
+  "cspCaseNumber": 83,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "166": {
+  "a": [
+   "(0,2)/(0,1)/(0,3)/",
+   "(0,1)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Shield / Square (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(0,-1)",
+  "cspCaseNumber": 83,
+  "parity": "Even",
+  "solutionZ2": [
+   true,
+   false
+  ]
+ },
+ "167": {
+  "a": [
+   "(6,0)/(1,0)/(2,-2)/(-2,2)/(-1,-2)/(-3,-3)/",
+   "(1,-5)/(1,-2)/(2,-2)/(-2,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Muffin / Muffin (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(-1,0)/(-6,0)",
+  "cspCaseNumber": 84,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "168": {
+  "a": [
+   "(1,-5)/(0,2)/(-3,-3)/",
+   "(6,0)/(0,-2)/(-3,-3)/"
+  ],
+  "name": "Muffin / Muffin (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(0,-2)/(-1,5)",
+  "cspCaseNumber": 84,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "169": {
+  "a": [
+   "(1,1)/(-1,0)/(-2,0)/(-2,2)/(-2,0)/(-1,-2)/(-3,0)/",
+   "(6,0)/(-5,0)/(2,-2)/(-2,2)/(-4,1)/(3,0)/",
+   "/(0,1)/(0,2)/(-2,2)/(0,2)/(2,1)/(0,3)/"
+  ],
+  "name": "Muffin / Square (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,2)/(2,0)/(2,-2)/(2,0)/(1,0)/(-1,-1)",
+  "cspCaseNumber": 85,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false,
+   true
+  ]
+ },
+ "170": {
+  "a": [
+   "(-5,1)/(2,0)/(3,0)/",
+   "(0,-6)/(0,-2)/(0,-3)/"
+  ],
+  "name": "Muffin / Square (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(-2,0)/(5,-1)",
+  "cspCaseNumber": 85,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "171": {
+  "a": [
+   "/(-2,-4)/(2,-2)/(-2,2)/(-4,1)/(3,0)/",
+   "/(4,2)/(2,-2)/(-2,2)/(-4,1)/(3,0)/"
+  ],
+  "name": "Kite / Barrel (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)/(2,4)/",
+  "cspCaseNumber": 86,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "172": {
+  "a": [
+   "/(0,3)/(0,3)/",
+   "/(-3,0)/(-3,0)/"
+  ],
+  "name": "Kite / Barrel (Even)",
+  "group": "3 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-3)/",
+  "cspCaseNumber": 86,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "173": {
+  "a": [
+   "(-2,-4)/(2,-2)/(-2,2)/(-4,1)/(3,0)/",
+   "(-4,-2)/(2,-2)/(2,-2)/(-1,4)/(-3,0)/"
+  ],
+  "name": "Left Fist / Right Fist (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(-3,0)/(4,-1)/(2,-2)/(-2,2)/(2,4)",
+  "cspCaseNumber": 87,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "174": {
+  "a": [
+   "(0,3)/(0,3)/",
+   "(-3,-6)/(3,0)/(-1,1)"
+  ],
+  "name": "Left Fist / Right Fist (Even)",
+  "group": "2 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-3)/(0,-3)",
+  "cspCaseNumber": 87,
+  "parity": "Even",
+  "solutionZ2": [
+   false,
+   true
+  ]
+ },
+ "175": {
+  "a": [
+   "(-2,2)/(2,-2)/(-2,2)/(-1,-2)/(-3,-3)/"
+  ],
+  "name": "Barrel / Barrel (Odd)",
+  "group": "5 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(2,-2)",
+  "cspCaseNumber": 88,
+  "parity": "Odd",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "176": {
+  "a": [
+   "(-3,0)/(-3,-3)/"
+  ],
+  "name": "Barrel / Barrel (Even)",
+  "group": "2 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(3,0)",
+  "cspCaseNumber": 88,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "177": {
+  "a": [
+   "(0,6)/(6,6)/(3,3)/(1,0)/(4,-2)/(-4,2)/(-1,0)/(-3,-3)/",
+   "(3,-3)/(1,0)/(4,-2)/(-4,2)/(-1,0)/(-3,-3)/"
+  ],
+  "name": "Kite / Kite (Odd)",
+  "group": "6 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,3)/(1,0)/(4,-2)/(-4,2)/(-1,0)/(-3,-3)/(-6,-6)/(0,-6)",
+  "cspCaseNumber": 89,
+  "parity": "Odd",
+  "solutionZ2": [
+   false,
+   false
+  ]
+ },
+ "178": {
+  "a": [
+   "(0,6)/"
+  ],
+  "name": "Kite / Kite (Even)",
+  "group": "1 Slice",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(0,-6)",
+  "cspCaseNumber": 89,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
  },
  "179": {
   "a": [
-   "/ 3,3 / 1,2 / 2,-2 / -2,2 / -1,-2 / -3,-3 /"
+   "/(3,3)/(1,0)/(4,-2)/(-4,2)/(-1,0)/(-3,-3)/"
   ],
   "name": "Square / Square (Odd)",
   "group": "7 Slices",
   "algset": "Cubeshape Parity",
-  "scramble": "/(3,3)/(1,2)/(2,-2)/(-2,2)/(-1,-2)/(-3,-3)/"
+  "scramble": "/(3,3)/(1,0)/(4,-2)/(-4,2)/(-1,0)/(-3,-3)/",
+  "cspCaseNumber": 90,
+  "parity": "Odd",
+  "solutionZ2": [
+   false
+  ]
+ },
+ "180": {
+  "a": [
+   "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(-3,0)/(3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/"
+  ],
+  "name": "Square / Square (Even)",
+  "group": "15 Slices",
+  "algset": "Cubeshape Parity",
+  "scramble": "/(3,0)/(1,0)/(-2,0)/(2,0)/(-2,0)/(1,0)/(-3,0)/(3,0)/(-1,0)/(2,0)/(-2,0)/(2,0)/(-1,0)/(-3,0)/",
+  "cspCaseNumber": 90,
+  "parity": "Even",
+  "solutionZ2": [
+   false
+  ]
  }
 }

@@ -86,7 +86,7 @@ func TestSyncedAlgorithmEndpoints(t *testing.T) {
 		{"6x6 L2C", "bigCube", 32},
 		{"Pyraminx L4E", "special", 49},
 		{"CS", "sq1", 170},
-		{"CSP", "sq1", 179},
+		{"CSP", "sq1", 180},
 		{"CP", "sq1", 8},
 		{"EP", "sq1", 100},
 		{"OBL", "sq1", 185},
@@ -139,6 +139,33 @@ func TestSyncedAlgorithmEndpoints(t *testing.T) {
 			}
 		})
 	}
+	t.Run("CSP archive never replaces active cache", func(t *testing.T) {
+		for _, tt := range []struct {
+			query, revision  string
+			cases, solutions int
+		}{
+			{"?revision=legacy", "legacy", 179, 201}, {"", algs.CSPRevision, 180, 397}, {"?revision=legacy", "legacy", 179, 201},
+		} {
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/algorithm/sq1/CSP"+tt.query, nil))
+			var detail AlgorithmGroupsWithCubeResponse
+			if err := json.Unmarshal(rec.Body.Bytes(), &detail); err != nil || rec.Code != http.StatusOK || detail.Revision != tt.revision || countClassCases(detail.AlgorithmClass) != tt.cases {
+				t.Fatalf("unexpected CSP revision %s, status %d, error %v", detail.Revision, rec.Code, err)
+			}
+			total := 0
+			for _, group := range detail.Sets[0].AlgorithmGroups {
+				for _, item := range group.Algorithms {
+					total += len(item.Algs)
+					if tt.revision == algs.CSPRevision && (len(item.Scrambles) != len(item.Algs) || len(item.SolutionZ2) != len(item.Algs) || item.CSPCaseNumber == 0 || item.Parity == "") {
+						t.Fatalf("incomplete active case %s", item.Name)
+					}
+				}
+			}
+			if total != tt.solutions {
+				t.Fatalf("%s returned %d solutions", tt.revision, total)
+			}
+		}
+	})
 	t.Run("detail exposes imported set IDs", func(t *testing.T) {
 		var ids []string
 		err := db.Table("formula_sets st").Joins("JOIN formula_classes cl ON cl.id = st.class_id").

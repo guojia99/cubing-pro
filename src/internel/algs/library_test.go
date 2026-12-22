@@ -94,7 +94,7 @@ func TestImportedLibrary(t *testing.T) {
 			}
 		})
 	}
-	if total != 17172 {
-		t.Errorf("imported cases = %d, want 17172", total)
+	if total != 17173 {
+		t.Errorf("imported cases = %d, want 17173", total)
 	}
 }

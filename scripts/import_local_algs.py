@@ -24,6 +24,11 @@ def main():
     def add(source, puzzle, slug, cube, name, replaces):
         relative = Path(source) / puzzle / slug
         source_dir = root / "test" / source / "data" / puzzle / slug
+        origin = f"test/{source}/data/{puzzle}/{slug}"
+        if cube == "sq1" and name == "CSP":
+            # The old local export predates the independently verified Matt preset.
+            source_dir = destination / relative
+            origin = "https://squan-go.web.app/csp/presets/Matt%27s_Preset.json"
         cases = json.loads((source_dir / "algs_info.json").read_bytes())
         hashes = {}
         for filename in FILES:
@@ -33,7 +38,7 @@ def main():
             hashes[filename] = hashlib.sha256(data).hexdigest()
         entries.append({"cube": cube, "name": name, "path": relative.as_posix(),
                         "replaces": replaces, "cases": len(cases),
-                        "source": f"test/{source}/data/{puzzle}/{slug}", "sha256": hashes})
+                        "source": origin, "sha256": hashes})
 
     catalog = json.loads((root / "test" / "2x2db" / "catalog.json").read_bytes())
     for puzzle, category in catalog.items():

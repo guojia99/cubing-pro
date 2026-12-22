@@ -14,6 +14,7 @@ type FormulaClass struct {
 }
 
 type FormulaSet struct {
+	Revision string         `gorm:"size:32;not null;default:''"`
 	ID       string         `gorm:"size:32;primaryKey"`
 	ClassID  string         `gorm:"size:32;not null;index"`
 	Name     string         `gorm:"type:text;not null"`
@@ -30,15 +31,19 @@ type FormulaGroup struct {
 }
 
 type FormulaCase struct {
-	ID        string            `gorm:"size:32;primaryKey"`
-	GroupID   string            `gorm:"size:32;not null;index"`
-	Name      string            `gorm:"type:text;not null"`
-	Position  int               `gorm:"not null"`
-	Scrambles []string          `gorm:"serializer:json;type:text"`
-	Solutions []FormulaSolution `gorm:"foreignKey:CaseID"`
+	CSPCaseNumber int               `gorm:"column:csp_case_number"`
+	Parity        string            `gorm:"size:8"`
+	ID            string            `gorm:"size:32;primaryKey"`
+	GroupID       string            `gorm:"size:32;not null;index"`
+	Name          string            `gorm:"type:text;not null"`
+	Position      int               `gorm:"not null"`
+	Scrambles     []string          `gorm:"serializer:json;type:text"`
+	Solutions     []FormulaSolution `gorm:"foreignKey:CaseID"`
 }
 
 type FormulaSolution struct {
+	Z2       bool
+	Setup    string `gorm:"type:text"`
 	ID       string `gorm:"size:32;primaryKey"`
 	CaseID   string `gorm:"size:32;not null;index:idx_formula_solution_position"`
 	Position int    `gorm:"not null;index:idx_formula_solution_position"`

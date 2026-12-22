@@ -145,7 +145,13 @@ func fileAlgToAlgorithmClass(name string, fileAlg *AlgorithmConfigWithTrainer) *
 					sourceKey: algKey,
 					Name:      fmt.Sprintf("%+v", alg.Name),
 					Algs:      alg.Algs,
-					Scrambles: bestScrambles(fileAlg.Scrambles[algKey]),
+					Scrambles: fileAlg.Scrambles[algKey],
+				}
+				if name == "CSP" && alg.CSPCaseNumber != 0 {
+					out.Revision = CSPRevision
+					algorithm.CSPCaseNumber, algorithm.Parity, algorithm.SolutionZ2 = alg.CSPCaseNumber, alg.Parity, alg.SolutionZ2
+				} else {
+					algorithm.Scrambles = bestScrambles(algorithm.Scrambles)
 				}
 				group.Algorithms = append(group.Algorithms, algorithm)
 			}

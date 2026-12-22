@@ -16,7 +16,15 @@ global:
 - **路径留空或未配置**：API 跳过导入，直接使用已迁移的数据库，不读取公式源文件。新库的目录列表为空时不写缓存。
 - **已配置路径、数据库尚未完成导入**：`api` 自动读取 Trainer 目录、同级的 `Algs/catalog.json` 及清单引用的数据文件。目录数据和 `formula_catalog_imports.complete` 在同一事务中提交。若源文件缺失，`api` 启动报错；修正路径或文件后重新启动即可。
 - **数据库已完成导入**：重启时跳过读取源文件，保留库内修改。原导入目录不再需要。
-- API 启动时会对新旧题库应用 [SQ-1 CSP 勘误](../src/internel/algs/csp.go)。仅修正仍保留原始动作的 7 条解法，将 `3-2-1 / Parallel Edges (Even)` 归入 5 刀组。保留原打乱、案例 ID、解法 ID 及后续人工编辑，无需重新导入。
+- API 启动时会在同一事务内[升级 SQ-1 CSP](../src/internel/algs/csp_snapshot.go)。新装和已有题库都会保留[原版勘误](../src/internel/algs/csp.go)、人工编辑、旧 ID 和讨论。新旧快照随二进制发布，已导入的环境无需重新配置源目录。升级成功后再次启动不会重复写入。
+
+### SQ-1 CSP 版本与拿法
+
+`GET /public/algorithm/sq1/CSP` 默认返回 [SquanGo](https://squan-go.web.app/csp/) 的 Matt's Preset，版本为 `squango-matt-v1`。取网页完成全部奇偶推导后的标注。90 种形态各分奇偶两支，共 180 个案例、397 条公式。按同一分支最少的 `/` 次数分组，组内保留原站解法顺序。`?revision=legacy` 可读取历史版本，目录计数和预览只使用新版。
+
+- `cspCaseNumber` 是站点形态编号，`parity` 是 `Odd` 或 `Even`。`algs`、`solutionIds`、`solutionZ2` 与 `scrambles` 四个数组按下标对应。
+- `solutionZ2` 标记原站的翻转拿法。`algs` 保留该拿法下的动作和起手转动，`scrambles` 为对应动作的逆序打乱。随机练习时还要按实际朝向对齐并验证结果。
+- 修改 CSP 解法时同步维护 `formula_solutions` 的 `moves`、`setup` 和 `z2`。保持 ID 不变，若最少刀数变化需同步调整案例分组。
 
 ## 公式目录入库、稳定 ID 与维护方式
 

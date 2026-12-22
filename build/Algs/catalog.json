@@ -808,13 +808,13 @@
     "name": "CSP",
     "path": "algs/sq1/csp",
     "replaces": [],
-    "cases": 179,
-    "source": "test/algs/data/sq1/csp",
+    "cases": 180,
+    "source": "https://squan-go.web.app/csp/presets/Matt%27s_Preset.json",
     "sha256": {
-      "algs_info.json": "9d4ebf2e159077c15ac1cefe0e133a3618aba52ee26137d745f6333b8234525b",
-      "algsets_info.json": "c4a47a3a70b516482c23d047a192d278a4805b8269c361b553d2e9075031f374",
-      "groups_info.json": "fc21321dc62547df9453b4d1baa5b97480c5d2770fe9b7cc47a18976dfba4f27",
-      "scrambles.json": "03b4c8a537e332a54a9c38e0781058be8b1c8b5d831f15ecf1dd4bcb8f8fee6e"
+      "algs_info.json": "0e20a610d59616c4c14712b7a2b74e216378f076b6f626005812c47c283fae99",
+      "algsets_info.json": "3d8915f5b2d8f89cd218d55a10fe5646d1ef1ed3b68a2fbefabd208f5768b538",
+      "groups_info.json": "765797078072332b28e08ac1380ff9df9bcc741802345d74d4dac97a872629ff",
+      "scrambles.json": "a02e9edb74778324d559a7bb6fd2491756287e930b4679eabdc8ba4ad1ed7f85"
     }
   },
   {

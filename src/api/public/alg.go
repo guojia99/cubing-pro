@@ -26,7 +26,7 @@ type AlgorithmGroupsResponse struct {
 	ClassMap map[string][]outputClass `json:"ClassMap"`
 }
 
-const catalogOverviewCache = "formula-catalog-overview"
+const catalogOverviewCache = "formula-catalog-overview:" + algs.CSPRevision
 
 // InitAlgorithms imports catalog data used by the algorithm endpoints.
 func InitAlgorithms(svc *svc.Svc) error {
@@ -51,12 +51,12 @@ func AlgorithmGroups(svc *svc.Svc) gin.HandlerFunc {
 SELECT cl.cube, cl.name,
   (SELECT COUNT(*) FROM formula_sets s
     JOIN formula_groups g ON g.set_id = s.id
-    JOIN formula_cases c ON c.group_id = g.id WHERE s.class_id = cl.id) AS case_count,
+    JOIN formula_cases c ON c.group_id = g.id WHERE s.class_id = cl.id AND s.revision <> 'legacy') AS case_count,
   COALESCE((SELECT sol.moves FROM formula_sets s
     JOIN formula_groups g ON g.set_id = s.id
     JOIN formula_cases c ON c.group_id = g.id
     JOIN formula_solutions sol ON sol.case_id = c.id
-    WHERE s.class_id = cl.id AND TRIM(sol.moves) <> ''
+    WHERE s.class_id = cl.id AND s.revision <> 'legacy' AND TRIM(sol.moves) <> ''
     ORDER BY s.position, g.position, c.position,
       CASE WHEN LENGTH(sol.moves) = LENGTH(REPLACE(REPLACE(REPLACE(sol.moves,'x',''),'y',''),'z','')) THEN 0 ELSE 1 END,
       sol.position LIMIT 1), '') AS alg
@@ -87,7 +87,15 @@ func AlgorithmGroupsWithCube(svc *svc.Svc) gin.HandlerFunc {
 			exception.ErrRequestBinding.ResponseWithError(ctx, fmt.Errorf("request error"))
 			return
 		}
+		legacy := cubeID == "sq1" && classID == "CSP" && ctx.Query("revision") == "legacy"
 		key := "formula-catalog-class:" + cubeID + "/" + classID
+		if cubeID == "sq1" && classID == "CSP" {
+			if legacy {
+				key += ":legacy"
+			} else {
+				key += ":" + algs.CSPRevision
+			}
+		}
 		if resp, ok := svc.Cache.Get(key); ok {
 			ctx.JSON(http.StatusOK, resp)
 			return
@@ -95,7 +103,7 @@ func AlgorithmGroupsWithCube(svc *svc.Svc) gin.HandlerFunc {
 		var class *algs.AlgorithmClass
 		err := svc.DB.WithContext(ctx.Request.Context()).Transaction(func(tx *gorm.DB) error {
 			var err error
-			class, err = algs.ReadClass(tx, cubeID, classID)
+			class, err = algs.ReadClassRevision(tx, cubeID, classID, legacy)
 			return err
 		}, &sql.TxOptions{ReadOnly: true})
 		if errors.Is(err, gorm.ErrRecordNotFound) {

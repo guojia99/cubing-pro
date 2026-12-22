@@ -58,7 +58,7 @@ func (w *wca) GetAllCountry() map[string]types.Country {
 	var out = make(map[string]types.Country)
 
 	var list []types.Country
-	w.db.Find(&list)
+	w.currentDB().Find(&list)
 
 	for _, country := range list {
 		out[country.ID] = country
@@ -69,26 +69,28 @@ func (w *wca) GetAllCountry() map[string]types.Country {
 }
 
 func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
+	db := w.currentDB()
 	var person types.Person
-	if err := w.db.Where("wca_id = ?", wcaId).First(&person).Error; err != nil {
+	if err := db.Where("wca_id = ?", wcaId).First(&person).Error; err != nil {
 		return types.PersonInfo{}, fmt.Errorf("not found wca id %s", wcaId)
 	}
 
 	var results []types.Result
-	if err := w.db.Where("person_id = ?", wcaId).Find(&results).Error; err != nil {
+	if err := db.Where("person_id = ?", wcaId).Find(&results).Error; err != nil {
 		return types.PersonInfo{}, err
 	}
 
 	var bestRanks []types.RanksSingle
 	var avgRanks []types.RanksAverage
 
-	if err := w.db.Where("person_id = ?", wcaId).Find(&bestRanks).Error; err != nil {
+	if err := db.Where("person_id = ?", wcaId).Find(&bestRanks).Error; err != nil {
 		return types.PersonInfo{}, err
 	}
-	if err := w.db.Where("person_id = ?", wcaId).Find(&avgRanks).Error; err != nil {
+	if err := db.Where("person_id = ?", wcaId).Find(&avgRanks).Error; err != nil {
 		return types.PersonInfo{}, err
 	}
 
+	singles, averages := w.rankCounts.forDB(db)
 	var out = types.PersonInfo{
 		PersonName:       person.Name,
 		WcaID:            person.WcaID,
@@ -174,6 +176,7 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 			PersonName:    person.Name,
 			PersonId:      r.PersonID,
 			WorldRank:     r.WorldRank,
+			WorldCount:    singles[r.EventID],
 			ContinentRank: r.ContinentRank,
 			CountryRank:   r.CountryRank,
 		}
@@ -197,6 +200,7 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 			PersonName:    person.Name,
 			PersonId:      r.PersonID,
 			WorldRank:     r.WorldRank,
+			WorldCount:    averages[r.EventID],
 			ContinentRank: r.ContinentRank,
 			CountryRank:   r.CountryRank,
 		}
@@ -211,7 +215,7 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 
 	// 比赛地址
 	var comps []types.Competition
-	w.db.Where("id in ?", compIds).Find(&comps)
+	db.Where("id in ?", compIds).Find(&comps)
 
 	var geoMap = make(map[string]*types.PersonInfoGeo)
 	for _, comp := range comps {

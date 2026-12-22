@@ -98,6 +98,7 @@ type wca struct {
 
 	cache          *cache.Cache
 	monthlyQueries sync.Map
+	rankCounts     worldRankCountCache
 }
 
 func (w *wca) SyncStatic() error {

@@ -41,6 +41,8 @@ type Competition struct {
 	//拓展参数
 	EventIds    []string `json:"event_ids" gorm:"-"`
 	CountryIso2 string   `json:"country_iso2" gorm:"-"`
+	// A competition may host several championships. [] means ordinary, null means unavailable.
+	ChampionshipTypes []string `json:"championship_types" gorm:"-"`
 
 	StartDate string `json:"start_date" gorm:"-"`
 	EndDate   string `json:"end_date" gorm:"-"`

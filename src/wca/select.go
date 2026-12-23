@@ -276,26 +276,29 @@ func (w *wca) GetCompetition(compId string) (types.Competition, error) {
 }
 
 func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
-	var out []types.Result
-
-	if err := w.db.Where("person_id = ?", wcaId).Find(&out).Error; err != nil {
+	var compIds []string
+	if err := w.db.Model(&types.Result{}).Where("person_id = ? AND competition_id <> ''", wcaId).
+		Distinct().Pluck("competition_id", &compIds).Error; err != nil {
 		return nil, err
 	}
-
-	compIdsMap := make(map[string]bool)
-	var compIds []string
-	for _, result := range out {
-		if result.CompetitionID != "" {
-			if !compIdsMap[result.CompetitionID] {
-				compIdsMap[result.CompetitionID] = true
-				compIds = append(compIds, result.CompetitionID)
-			}
-		}
+	if len(compIds) == 0 {
+		return []types.Competition{}, nil
 	}
 
 	var comps []types.Competition
 	if err := w.db.Where("id IN (?)", compIds).Find(&comps).Error; err != nil {
 		return nil, err
+	}
+	// Keep the competition history usable if a snapshot lacks championship data.
+	var championships []types.Championship
+	if err := w.db.Where("competition_id IN ?", compIds).Order("id").Find(&championships).Error; err == nil {
+		byCompetition := make(map[string][]string)
+		for _, c := range championships {
+			byCompetition[c.CompetitionID] = append(byCompetition[c.CompetitionID], c.ChampionshipType)
+		}
+		for i := range comps {
+			comps[i].ChampionshipTypes = append([]string{}, byCompetition[comps[i].ID]...)
+		}
 	}
 
 	var country []types.Country

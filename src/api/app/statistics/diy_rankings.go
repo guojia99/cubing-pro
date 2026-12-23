@@ -416,6 +416,10 @@ func DiyRankings(service *svc.Svc) gin.HandlerFunc {
 			return
 		}
 		events := wca.DiyRankingEvents(nil)
+		// The radar reserves FTO before the other DIY rankings add it to their event list.
+		if !slices.Contains(events, "fto") {
+			events = append(events, "fto")
+		}
 		people, err := service.Wca.GetDiyRankingRecords(ctx.Request.Context(), ids, events)
 		if err != nil {
 			respondDiyRankingDBError(ctx, err)
@@ -426,6 +430,9 @@ func DiyRankings(service *svc.Svc) gin.HandlerFunc {
 		for _, event := range events {
 			single := _interface.DiyRankingEventScores(people, event, false)
 			average := _interface.DiyRankingEventScores(people, event, true)
+			if event == "fto" && len(single) == 0 && len(average) == 0 {
+				continue
+			}
 			rows := make([]job.WcaResult, max(len(single), len(average)))
 			for i, item := range single {
 				rows[i].BestRank, rows[i].BestPersonName, rows[i].BestPersonWCAID = item.Rank, item.Name, item.WcaID

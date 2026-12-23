@@ -10,9 +10,11 @@ type DiyRatingInput struct {
 }
 
 type DiyRatingPB struct {
-	Best       int `json:"best"`
-	WorldRank  int `json:"world_rank"`
-	WorldCount int `json:"world_count,omitempty"`
+	Best        int `json:"best"`
+	WorldRank   int `json:"world_rank"`
+	WorldCount  int `json:"world_count,omitempty"`
+	WorldBest   int `json:"world_best,omitempty"`
+	CountryRank int `json:"country_rank,omitempty"`
 }
 
 type DiyRatingResult struct {

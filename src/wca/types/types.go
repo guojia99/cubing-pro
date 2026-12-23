@@ -22,6 +22,7 @@ type PersonResult struct {
 	PersonId      string `json:"personId"` // wcaId
 	WorldRank     int    `json:"world_rank"`
 	WorldCount    int    `json:"world_count,omitempty"`
+	WorldBest     int    `json:"world_best,omitempty"`
 	ContinentRank int    `json:"continent_rank"`
 	CountryRank   int    `json:"country_rank"`
 

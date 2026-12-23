@@ -177,7 +177,8 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 			PersonName:    person.Name,
 			PersonId:      r.PersonID,
 			WorldRank:     r.WorldRank,
-			WorldCount:    singles[r.EventID],
+			WorldCount:    singles[r.EventID].Total,
+			WorldBest:     singles[r.EventID].Best,
 			ContinentRank: r.ContinentRank,
 			CountryRank:   r.CountryRank,
 		}
@@ -201,7 +202,8 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 			PersonName:    person.Name,
 			PersonId:      r.PersonID,
 			WorldRank:     r.WorldRank,
-			WorldCount:    averages[r.EventID],
+			WorldCount:    averages[r.EventID].Total,
+			WorldBest:     averages[r.EventID].Best,
 			ContinentRank: r.ContinentRank,
 			CountryRank:   r.CountryRank,
 		}

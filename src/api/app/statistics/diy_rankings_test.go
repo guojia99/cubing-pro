@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -122,9 +123,12 @@ func TestDiyRankingManagement(t *testing.T) {
 	}
 }
 
-type diyRankingRecordsFixture struct{ wca.WCA }
+type diyRankingRecordsFixture struct {
+	wca.WCA
+	withFTO bool
+}
 
-func (diyRankingRecordsFixture) GetDiyRankingRecords(_ context.Context, ids, _ []string) ([]types.DiyRankingPerson, error) {
+func (fixture diyRankingRecordsFixture) GetDiyRankingRecords(_ context.Context, ids, events []string) ([]types.DiyRankingPerson, error) {
 	people := make([]types.DiyRankingPerson, len(ids))
 	for i, id := range ids {
 		people[i] = types.DiyRankingPerson{
@@ -132,6 +136,9 @@ func (diyRankingRecordsFixture) GetDiyRankingRecords(_ context.Context, ids, _ [
 			Records: map[string]types.DiyRankingRecord{
 				"333": {Single: 800 + i, Average: 1100 + i},
 			},
+		}
+		if fixture.withFTO && slices.Contains(events, "fto") {
+			people[i].Records["fto"] = types.DiyRankingRecord{Single: 2500 + i, Average: 3000 - i}
 		}
 	}
 	return people, nil
@@ -194,7 +201,8 @@ func (diyRankingRecordsFixture) GetDiyRatingInputs(_ context.Context, ids []stri
 	return out, nil
 }
 
-func TestDiyRatingInputsRosterAndBatchLimit(t *testing.T) {
+func openDiyRatingRoster(t *testing.T) *gorm.DB {
+	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
@@ -213,6 +221,29 @@ func TestDiyRatingInputsRosterAndBatchLimit(t *testing.T) {
 	if err := system.SetKeyJSONValue(db, "a", []string{"2020TEST01", "2020TEST02"}, ""); err != nil {
 		t.Fatal(err)
 	}
+	return db
+}
+
+func TestDiyRankingsFTO(t *testing.T) {
+	db := openDiyRatingRoster(t)
+	for _, withFTO := range []bool{false, true} {
+		router := gin.New()
+		router.GET("/boards/:key", DiyRankings(&svc.Svc{DB: db, Wca: diyRankingRecordsFixture{withFTO: withFTO}}))
+		resp := httptest.NewRecorder()
+		router.ServeHTTP(resp, httptest.NewRequest(http.MethodGet, "/boards/a", nil))
+		var result struct{ Data map[string][]job.WcaResult }
+		if err := json.Unmarshal(resp.Body.Bytes(), &result); err != nil || resp.Code != http.StatusOK {
+			t.Fatalf("unexpected board response: %s (%v)", resp.Body, err)
+		}
+		rows, present := result.Data["fto"]
+		if present != withFTO || (withFTO && (len(rows) != 2 || rows[0].BestPersonWCAID != "2020TEST01" || rows[0].AvgPersonWCAID != "2020TEST02")) {
+			t.Fatalf("with FTO = %t, unexpected FTO rankings: %+v", withFTO, rows)
+		}
+	}
+}
+
+func TestDiyRatingInputsRosterAndBatchLimit(t *testing.T) {
+	db := openDiyRatingRoster(t)
 	router := gin.New()
 	router.POST("/boards/:key/rating_inputs", DiyRatingInputs(&svc.Svc{DB: db, Wca: diyRankingRecordsFixture{}}))
 	check := func(body string, status int) *httptest.ResponseRecorder {

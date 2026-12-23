@@ -15,7 +15,11 @@ func TestDiyRatingInputs(t *testing.T) {
 	}
 	const a, b, c, d = "2020TEST01", "2020TEST02", "2020TEST03", "2020TEST04"
 	for _, data := range []any{
-		&[]types.RanksSingle{{PersonID: a, EventID: "333", Best: 501, WorldRank: 2}, {PersonID: c, EventID: "333", Best: 400, WorldRank: 1}},
+		&[]types.RanksSingle{
+			{PersonID: a, EventID: "333", Best: 501, WorldRank: 2, CountryRank: 1},
+			{PersonID: c, EventID: "333", Best: 400, WorldRank: 1},
+			{PersonID: a, EventID: "fto", Best: 2570, WorldRank: 1, CountryRank: 1},
+		},
 		&types.RanksAverage{PersonID: a, EventID: "333", Best: 600, WorldRank: 1},
 		&types.Competition{ID: "Open", Name: "Open 2021", Year: 2021, Month: 4, Day: 10},
 		&types.Championship{CompetitionID: "Open", ChampionshipType: "world"},
@@ -45,8 +49,11 @@ func TestDiyRatingInputs(t *testing.T) {
 		t.Fatalf("shared competition did not keep individual results separate: %+v", other)
 	}
 	p := people[a]
+	if fto := p.Records["fto"]["single"]; fto.WorldBest != 2570 || fto.WorldCount != 1 || fto.CountryRank != 1 {
+		t.Fatalf("unexpected FTO comparison: %+v", fto)
+	}
 	record := p.Records["333"]
-	if record["single"] != (types.DiyRatingPB{Best: 501, WorldRank: 2, WorldCount: 2}) || record["average"].WorldCount != 1 {
+	if record["single"] != (types.DiyRatingPB{Best: 501, WorldRank: 2, CountryRank: 1, WorldCount: 2, WorldBest: 400}) || record["average"].WorldCount != 1 || record["average"].WorldBest != 600 {
 		t.Fatalf("bad world comparison: %+v", record)
 	}
 	if p.CompetitionCount != 1 || len(p.Competitions) != 1 || p.Competitions[0].StartDate != "2021-04-10" ||

@@ -57,15 +57,15 @@ func TestPersonWorldRankCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	cube := profile.PersonalRecords["333"]
-	if cube.Best.WorldCount != 2 || cube.Avg.WorldCount != 1 || profile.PersonalRecords["222"].Best.WorldCount != 1 {
+	if cube.Best.WorldBest != 500 || cube.Avg.WorldBest != 700 || cube.Best.WorldCount != 2 || cube.Avg.WorldCount != 1 || profile.PersonalRecords["222"].Best.WorldCount != 1 {
 		t.Fatalf("unexpected ranks: %+v %+v", cube.Best, cube.Avg)
 	}
 	encoded, err := json.Marshal(profile)
-	if err != nil || !strings.Contains(string(encoded), `"world_count":2`) {
+	if err != nil || !strings.Contains(string(encoded), `"world_count":2`) || !strings.Contains(string(encoded), `"world_best":500`) {
 		t.Fatalf("profile JSON: %s, %v", encoded, err)
 	}
 	encoded, err = json.Marshal(types.PersonResult{})
-	if err != nil || strings.Contains(string(encoded), "world_count") {
+	if err != nil || strings.Contains(string(encoded), "world_count") || strings.Contains(string(encoded), "world_best") {
 		t.Fatalf("unavailable count: %s, %v", encoded, err)
 	}
 }
@@ -95,7 +95,7 @@ func TestWorldRankCountsSnapshotAndRetry(t *testing.T) {
 		t.Fatal(err)
 	}
 	singles, _ = counts.forDB(replacement)
-	if singles["222"] != 1 {
+	if singles["222"] != (rankStats{Total: 1, Best: 1}) {
 		t.Fatal("stale snapshot")
 	}
 }
@@ -119,7 +119,7 @@ func TestWorldRankCountsConcurrentSnapshots(t *testing.T) {
 			go func(event string) {
 				defer requests.Done()
 				singles, averages := counts.forDB(db)
-				if singles[event] != 1 || averages[event] != 1 {
+				if singles[event] != (rankStats{Total: 1, Best: 1}) || averages[event] != (rankStats{Total: 1, Best: 2}) {
 					t.Errorf("mismatched snapshot for %s: %v, %v", event, singles, averages)
 				}
 			}(event)

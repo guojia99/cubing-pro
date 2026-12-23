@@ -27,9 +27,9 @@ func (w *wca) GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]
 		}
 	}
 	singles, averages := w.rankCounts.forDB(snapshot)
-	for metric, counts := range map[string]map[string]int{"single": singles, "average": averages} {
+	for metric, stats := range map[string]map[string]rankStats{"single": singles, "average": averages} {
 		var rows []types.RanksSingle
-		if err := db.Table("ranks_"+metric).Select("person_id, event_id, best, world_rank").
+		if err := db.Table("ranks_"+metric).Select("person_id, event_id, best, world_rank, country_rank").
 			Where("person_id IN ? AND best > 0", ids).Find(&rows).Error; err != nil {
 			return nil, err
 		}
@@ -38,7 +38,10 @@ func (w *wca) GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]
 			if records[row.EventID] == nil {
 				records[row.EventID] = make(map[string]types.DiyRatingPB)
 			}
-			records[row.EventID][metric] = types.DiyRatingPB{Best: row.Best, WorldRank: row.WorldRank, WorldCount: counts[row.EventID]}
+			records[row.EventID][metric] = types.DiyRatingPB{
+				Best: row.Best, WorldRank: row.WorldRank, CountryRank: row.CountryRank,
+				WorldCount: stats[row.EventID].Total, WorldBest: stats[row.EventID].Best,
+			}
 		}
 	}
 

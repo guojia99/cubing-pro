@@ -70,6 +70,7 @@ type WCA interface {
 	ExtendWCA
 
 	GetDiyRankingMembers(ctx context.Context, ids []string) ([]types.Person, error)
+	GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]*types.DiyRatingInput, error)
 	GetDiyRankingRecords(ctx context.Context, ids, events []string) ([]types.DiyRankingPerson, error)
 	GetDiyRankingResults(ctx context.Context, ids []string, query types.DiyRankingQuery) ([]types.DiyRankingResult, int64, error)
 	GetDiyRankingRecordHistory(ctx context.Context, ids []string, event string, average bool) ([]types.DiyRankingHistoricRecord, error)

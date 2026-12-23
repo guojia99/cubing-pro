@@ -376,6 +376,39 @@ func DiyRankingMembers(service *svc.Svc) gin.HandlerFunc {
 	}
 }
 
+func DiyRatingInputs(service *svc.Svc) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		var req struct {
+			Persons []string `json:"persons" binding:"required,min=1,max=25"`
+		}
+		if err := ctx.ShouldBindJSON(&req); err != nil {
+			exception.ErrRequestBinding.ResponseWithError(ctx, err)
+			return
+		}
+		ids := normalizeDiyRankingRoster(req.Persons)
+		if len(ids) == 0 {
+			exception.ErrInvalidInput.ResponseWithError(ctx, "请提供选手 WCA ID")
+			return
+		}
+		roster, ok := readDiyRankingRoster(ctx, service)
+		if !ok {
+			return
+		}
+		for _, id := range ids {
+			if !slices.Contains(roster, id) {
+				exception.ErrInvalidInput.ResponseWithError(ctx, "选手不在当前榜单")
+				return
+			}
+		}
+		data, err := service.Wca.GetDiyRatingInputs(ctx.Request.Context(), ids)
+		if err != nil {
+			respondDiyRankingDBError(ctx, err)
+			return
+		}
+		exception.ResponseOK(ctx, data)
+	}
+}
+
 func DiyRankings(service *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		ids, ok := readDiyRankingRoster(ctx, service)

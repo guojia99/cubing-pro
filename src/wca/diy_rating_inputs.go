@@ -1,0 +1,91 @@
+package wca
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"time"
+
+	"github.com/guojia99/cubing-pro/src/wca/types"
+)
+
+func (w *wca) GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]*types.DiyRatingInput, error) {
+	people := make(map[string]*types.DiyRatingInput, len(ids))
+	if len(ids) == 0 {
+		return people, nil
+	}
+	snapshot := w.currentDB()
+	if snapshot == nil {
+		return nil, errors.New("WCA database unavailable")
+	}
+	db := snapshot.WithContext(ctx)
+	for _, id := range ids {
+		people[id] = &types.DiyRatingInput{
+			Records:      make(map[string]map[string]types.DiyRatingPB),
+			Competitions: []types.DiyRatingCompetition{},
+			Results:      []types.DiyRatingResult{},
+		}
+	}
+	singles, averages := w.rankCounts.forDB(snapshot)
+	for metric, counts := range map[string]map[string]int{"single": singles, "average": averages} {
+		var rows []types.RanksSingle
+		if err := db.Table("ranks_"+metric).Select("person_id, event_id, best, world_rank").
+			Where("person_id IN ? AND best > 0", ids).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, row := range rows {
+			records := people[row.PersonID].Records
+			if records[row.EventID] == nil {
+				records[row.EventID] = make(map[string]types.DiyRatingPB)
+			}
+			records[row.EventID][metric] = types.DiyRatingPB{Best: row.Best, WorldRank: row.WorldRank, WorldCount: counts[row.EventID]}
+		}
+	}
+
+	var results []types.DiyRatingResult
+	if err := db.Table("results").Select("id, person_id, competition_id, event_id, round_type_id, pos, best, average, regional_single_record, regional_average_record").
+		Where("person_id IN ?", ids).Find(&results).Error; err != nil {
+		return nil, err
+	}
+	resultIDs := make([]int64, len(results))
+	for i := range results {
+		resultIDs[i] = results[i].ID
+	}
+	attempts, err := loadAttemptValues(db, resultIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	// Several people can attend the same competition, across many rounds.
+	// Fetch each competition once and count it once per attending competitor.
+	var compIDs []string
+	attendees := make(map[string]map[string]bool)
+	for _, row := range results {
+		person := people[row.PersonID]
+		row.Attempts = attempts[row.ID]
+		person.Results = append(person.Results, row)
+		if attendees[row.CompetitionID] == nil {
+			compIDs = append(compIDs, row.CompetitionID)
+			attendees[row.CompetitionID] = make(map[string]bool)
+		}
+		if !attendees[row.CompetitionID][row.PersonID] {
+			attendees[row.CompetitionID][row.PersonID] = true
+			person.CompetitionCount++
+		}
+	}
+	for batch := range slices.Chunk(compIDs, 500) {
+		var comps []types.Competition
+		if err := db.Select("id, name, year, month, day").Where("id IN ?", batch).Find(&comps).Error; err != nil {
+			return nil, err
+		}
+		setChampionshipTypes(db, batch, comps)
+		for _, c := range comps {
+			date := time.Date(int(c.Year), time.Month(c.Month), int(c.Day), 0, 0, 0, 0, time.UTC)
+			comp := types.DiyRatingCompetition{ID: c.ID, Name: c.Name, StartDate: date.Format(time.DateOnly), ChampionshipTypes: c.ChampionshipTypes}
+			for id := range attendees[c.ID] {
+				people[id].Competitions = append(people[id].Competitions, comp)
+			}
+		}
+	}
+	return people, nil
+}

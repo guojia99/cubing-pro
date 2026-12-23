@@ -10,6 +10,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/internel/database/model/wca/utils"
 	"github.com/guojia99/cubing-pro/src/wca/types"
 	utils_tool "github.com/guojia99/cubing-pro/src/wca/utils"
+	"gorm.io/gorm"
 )
 
 func (w *wca) getRoundTypeMap() map[string]types.RoundType {
@@ -289,17 +290,7 @@ func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
 	if err := w.db.Where("id IN (?)", compIds).Find(&comps).Error; err != nil {
 		return nil, err
 	}
-	// Keep the competition history usable if a snapshot lacks championship data.
-	var championships []types.Championship
-	if err := w.db.Where("competition_id IN ?", compIds).Order("id").Find(&championships).Error; err == nil {
-		byCompetition := make(map[string][]string)
-		for _, c := range championships {
-			byCompetition[c.CompetitionID] = append(byCompetition[c.CompetitionID], c.ChampionshipType)
-		}
-		for i := range comps {
-			comps[i].ChampionshipTypes = append([]string{}, byCompetition[comps[i].ID]...)
-		}
-	}
+	setChampionshipTypes(w.db, compIds, comps)
 
 	var country []types.Country
 	w.db.Find(&country)
@@ -329,37 +320,47 @@ func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
 	return comps, nil
 }
 
-func (w *wca) getResultAttemptMap(results []types.Result) map[int64][]int64 {
-	var resultIDs []int64
-	for _, result := range results {
-		resultIDs = append(resultIDs, result.ID)
+// A nil list means the snapshot has no championship data. A known ordinary
+// competition has an empty list. The rating formula distinguishes the two.
+func setChampionshipTypes(db *gorm.DB, ids []string, comps []types.Competition) {
+	var rows []types.Championship
+	if err := db.Select("competition_id, championship_type").Where("competition_id IN ?", ids).Order("id").Find(&rows).Error; err != nil {
+		return
 	}
+	byCompetition := make(map[string][]string)
+	for _, row := range rows {
+		byCompetition[row.CompetitionID] = append(byCompetition[row.CompetitionID], row.ChampionshipType)
+	}
+	for i := range comps {
+		comps[i].ChampionshipTypes = append([]string{}, byCompetition[comps[i].ID]...)
+	}
+}
 
-	var resultAttemptMap = make(map[int64][]int64)
-	for i := 0; i < len(resultIDs); i += 5000 {
-		end := i + 5000
-		if end > len(resultIDs) {
-			end = len(resultIDs)
-		}
-		batchIDs := resultIDs[i:end]
+func (w *wca) getResultAttemptMap(results []types.Result) map[int64][]int64 {
+	ids := make([]int64, len(results))
+	for i, result := range results {
+		ids[i] = result.ID
+	}
+	// Profiles keep any available attempts when a batch is unavailable.
+	attempts, _ := loadAttemptValues(w.db, ids)
+	return attempts
+}
 
-		var batchAtt []types.ResultAttempt
-		if err := w.db.Where("result_id IN ?", batchIDs).Find(&batchAtt).Error; err != nil {
+func loadAttemptValues(db *gorm.DB, ids []int64) (map[int64][]int64, error) {
+	values := make(map[int64][]int64, len(ids))
+	var loadErr error
+	for batch := range slices.Chunk(ids, 5000) {
+		var rows []types.ResultAttempt
+		if err := db.Select("result_id, value").Where("result_id IN ?", batch).
+			Order("result_id, attempt_number").Find(&rows).Error; err != nil {
+			loadErr = err
 			continue
 		}
-		sort.Slice(batchAtt, func(i, j int) bool {
-			return batchAtt[i].AttemptNumber <= batchAtt[j].AttemptNumber
-		})
-
-		for _, att := range batchAtt {
-			if _, ok := resultAttemptMap[att.ResultID]; !ok {
-				resultAttemptMap[att.ResultID] = make([]int64, 0)
-			}
-			resultAttemptMap[att.ResultID] = append(resultAttemptMap[att.ResultID], att.Value)
+		for _, row := range rows {
+			values[row.ResultID] = append(values[row.ResultID], row.Value)
 		}
 	}
-
-	return resultAttemptMap
+	return values, loadErr
 }
 
 func (w *wca) setResultAttempts(results []types.Result) []types.Result {

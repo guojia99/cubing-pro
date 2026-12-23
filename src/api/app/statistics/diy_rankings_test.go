@@ -19,6 +19,8 @@ import (
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
 	"github.com/guojia99/cubing-pro/src/wca"
 	"github.com/guojia99/cubing-pro/src/wca/types"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
 )
 
 func TestDiyRankingManagement(t *testing.T) {
@@ -182,4 +184,55 @@ func TestDiyRankingPlayerLookupAndPagination(t *testing.T) {
 	check(http.MethodGet, "/sor?events=333&withSingle=true&wca_id="+id, "", 1, 1, 103)
 	check(http.MethodGet, "/coverage?page=3&size=50", "", 5, 105, 1)
 	check(http.MethodGet, "/coverage?wca_id="+id, "", 1, 1, 1)
+}
+
+func (diyRankingRecordsFixture) GetDiyRatingInputs(_ context.Context, ids []string) (map[string]*types.DiyRatingInput, error) {
+	out := make(map[string]*types.DiyRatingInput, len(ids))
+	for _, id := range ids {
+		out[id] = &types.DiyRatingInput{CompetitionCount: 1}
+	}
+	return out, nil
+}
+
+func TestDiyRatingInputsRosterAndBatchLimit(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { sqlDB.Close() })
+	if err := db.AutoMigrate(&system.KeyValue{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := system.SetKeyJSONValue(db, job.DiyRankingsKey, []string{"a"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := system.SetKeyJSONValue(db, "a", []string{"2020TEST01", "2020TEST02"}, ""); err != nil {
+		t.Fatal(err)
+	}
+	router := gin.New()
+	router.POST("/boards/:key/rating_inputs", DiyRatingInputs(&svc.Svc{DB: db, Wca: diyRankingRecordsFixture{}}))
+	check := func(body string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		resp := httptest.NewRecorder()
+		router.ServeHTTP(resp, httptest.NewRequest(http.MethodPost, "/boards/a/rating_inputs", strings.NewReader(body)))
+		if resp.Code != status {
+			t.Fatalf("expected %d, got %d: %s", status, resp.Code, resp.Body)
+		}
+		return resp
+	}
+	check(`{"persons":[]}`, 400)
+	check(`{"persons":[" "]}`, 400)
+	check(`{"persons":["2020TEST01","2020TEST03"]}`, 400)
+	check(`{"persons":[`+strings.Repeat(`"2020TEST01",`, 25)+`"2020TEST02"]}`, 400)
+	resp := check(`{"persons":[" 2020test02 ","2020TEST02"]}`, 200)
+	var result struct {
+		Data map[string]types.DiyRatingInput
+	}
+	if err := json.Unmarshal(resp.Body.Bytes(), &result); err != nil || len(result.Data) != 1 || result.Data["2020TEST02"].CompetitionCount != 1 {
+		t.Fatalf("unexpected rating inputs: %s (%v)", resp.Body, err)
+	}
 }

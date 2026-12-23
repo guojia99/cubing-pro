@@ -21,6 +21,7 @@ func StaticRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		diyStatic.GET("/diy_rankings/:key", statistics.DiyRankings(svc))                   // 自定义版单
 		diyStatic.GET("/diy_rankings/:key/person_list", statistics.DiyRankingsPerson(svc)) // 自定义版单
 		diyStatic.GET("/diy_rankings/:key/members", statistics.DiyRankingMembers(svc))
+		diyStatic.POST("/diy_rankings/:key/rating_inputs", statistics.DiyRatingInputs(svc))
 		diyStatic.POST("/diy_rankings/:key/kinch", statistics.DiyRankingsKinch(svc)) // 自定义版单kinch
 		diyStatic.Any("/diy_rankings/:key/sor", statistics.DiyRankingSor(svc))       // sor 排名
 		diyStatic.POST("/diy_rankings/:key/results", statistics.DiyRankingResults(svc))

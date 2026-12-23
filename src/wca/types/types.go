@@ -24,6 +24,22 @@ type WorldTopTimes struct {
 	Top1000 int `json:"top1000"`
 }
 
+// AsOf is the UTC date in the export name. Never use the API request date.
+type RatingSnapshot struct {
+	AsOf   string        `json:"as_of,omitempty"`
+	Events RatingTargets `json:"events"`
+}
+
+// RatingTargets is indexed by event and metric, including events without a PB.
+// ByPoints uses WCA result units. 28 denotes the top-three Ex distinction.
+type RatingTargets map[string]map[string]RatingMetricTargets
+
+type RatingMetricTargets struct {
+	WorldBest     int            `json:"world_best,omitempty"`
+	WorldTopTimes *WorldTopTimes `json:"world_top_times,omitempty"`
+	ByPoints      map[int]int    `json:"by_points,omitempty"`
+}
+
 type PersonResult struct {
 	EventId           string         `json:"eventId"`
 	Best              int            `json:"best,omitempty"`
@@ -48,6 +64,7 @@ type PersonalRecord struct {
 }
 
 type PersonInfo struct {
+	RatingTargets    *RatingSnapshot           `json:"rating_targets,omitempty"`
 	PersonName       string                    `json:"name"`
 	WcaID            string                    `json:"wcaId"`
 	CountryID        string                    `json:"countryId"`

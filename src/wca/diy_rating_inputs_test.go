@@ -98,6 +98,7 @@ func TestDiyRatingRoster(t *testing.T) {
 	last := ids[len(ids)-1]
 	for _, data := range []any{
 		&members, &singles, &types.Country{ID: "Test", ISO2: "TC"},
+		&types.RanksAverage{PersonID: last, EventID: "333fm", Best: 1967, WorldRank: 1},
 		&types.Result{ID: 1, PersonID: last, CompetitionID: "Open", EventID: "333", Best: 624},
 		&types.ResultAttempt{ResultID: 1, AttemptNumber: 1, Value: 624},
 		&types.Competition{ID: "Open", Year: 2026, Month: 3, Day: 1},
@@ -106,7 +107,7 @@ func TestDiyRatingRoster(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	w := &wca{db: db}
+	w := &wca{db: db, dbName: "wca_20261222"}
 	ctx := context.Background()
 	if rows, err := w.GetDiyRatingRoster(ctx, nil); err != nil || rows == nil || len(rows) != 0 {
 		t.Fatalf("empty roster = %+v, err = %v", rows, err)
@@ -115,7 +116,7 @@ func TestDiyRatingRoster(t *testing.T) {
 	// must finish against the original export, including the last player's history.
 	if err := db.Callback().Row().After("gorm:row").Register("test:swap_roster_db", func(*gorm.DB) {
 		w.dbMutex.Lock()
-		w.db = nil
+		w.db, w.dbName = nil, "wca_20261223"
 		w.dbMutex.Unlock()
 	}); err != nil {
 		t.Fatal(err)
@@ -127,7 +128,13 @@ func TestDiyRatingRoster(t *testing.T) {
 	if rows[0].Member.WcaID != ids[0] || rows[0].Input != nil {
 		t.Fatalf("missing member = %+v", rows[0])
 	}
+	if rows[0].RatingTargets == nil || rows[0].RatingTargets.AsOf != "2026-12-22" || rows[0].RatingTargets.Events["333fm"]["average"].ByPoints[28] != 1967 {
+		t.Fatalf("missing shared targets on first row: %+v", rows[0])
+	}
 	for i, row := range rows[1:] {
+		if row.RatingTargets != nil {
+			t.Fatalf("targets repeated on member %d", i+1)
+		}
 		if row.Member.WcaID != ids[i+1] || row.Member.Iso2 != "TC" || row.Input == nil {
 			t.Fatalf("member %d = %+v", i, row)
 		}

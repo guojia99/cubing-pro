@@ -70,7 +70,7 @@ func (w *wca) GetAllCountry() map[string]types.Country {
 }
 
 func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
-	db := w.currentDB()
+	db, name := w.ratingDatabase()
 	var person types.Person
 	if err := db.Where("wca_id = ?", wcaId).First(&person).Error; err != nil {
 		return types.PersonInfo{}, fmt.Errorf("not found wca id %s", wcaId)
@@ -91,8 +91,9 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 		return types.PersonInfo{}, err
 	}
 
-	singles, averages, participants := w.rankCounts.forDB(db)
+	singles, averages, participants, targets := w.rankCounts.forDB(db)
 	var out = types.PersonInfo{
+		RatingTargets:    ratingSnapshot(name, targets),
 		PersonName:       person.Name,
 		WcaID:            person.WcaID,
 		CountryID:        person.CountryID,

@@ -3,8 +3,10 @@ package types
 // The order of these rows is the board's tie-break order. Unknown WCA IDs
 // still have a member row, with a null input for the empty radar card.
 type DiyRatingMember struct {
-	Member Person          `json:"member"`
-	Input  *DiyRatingInput `json:"input"`
+	// One copy per roster, on the first row, shared by all world comparisons.
+	RatingTargets *RatingSnapshot `json:"rating_targets,omitempty"`
+	Member        Person          `json:"member"`
+	Input         *DiyRatingInput `json:"input"`
 }
 
 // The roster uses the same scoring code as a player profile. Return only its

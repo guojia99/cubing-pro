@@ -12,6 +12,7 @@ type rankStats struct {
 	Total    int
 	Best     int
 	TopTimes *types.WorldTopTimes
+	Top3     int // Special-event top three, outside the speed scale.
 }
 
 // WCA rank tables are immutable until sync replaces the database handle.
@@ -21,13 +22,14 @@ type worldRankCountCache struct {
 	db                *gorm.DB
 	singles, averages map[string]rankStats
 	participants      map[string]int
+	targets           types.RatingTargets
 }
 
-func (c *worldRankCountCache) forDB(db *gorm.DB) (map[string]rankStats, map[string]rankStats, map[string]int) {
+func (c *worldRankCountCache) forDB(db *gorm.DB) (map[string]rankStats, map[string]rankStats, map[string]int, types.RatingTargets) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.db != db {
-		c.db, c.singles, c.averages, c.participants = db, nil, nil, nil
+		c.db, c.singles, c.averages, c.participants, c.targets = db, nil, nil, nil, nil
 	}
 	if c.singles == nil {
 		c.singles = loadRankStats(db.Model(&types.RanksSingle{}))
@@ -43,7 +45,10 @@ func (c *worldRankCountCache) forDB(db *gorm.DB) (map[string]rankStats, map[stri
 			}
 		}
 	}
-	return c.singles, c.averages, c.participants
+	if c.targets == nil && c.singles != nil && c.averages != nil {
+		c.targets = c.loadRatingTargets(db)
+	}
+	return c.singles, c.averages, c.participants, c.targets
 }
 
 func loadRankStats(query *gorm.DB) map[string]rankStats {
@@ -72,6 +77,8 @@ func loadRankStats(query *gorm.DB) map[string]rankStats {
 		stats := rankStats{Total: row.Total, Best: row.Best}
 		// Keep the last performance tier within the fastest fifth of the field.
 		switch row.EventID {
+		case "333fm":
+			stats.Top3 = row.Top3
 		case "222", "333", "444", "555", "666", "777", "333oh", "minx", "pyram", "skewb", "clock", "sq1", "fto", "FTO":
 			if row.Total >= 5000 {
 				times := row.WorldTopTimes

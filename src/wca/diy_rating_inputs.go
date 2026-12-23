@@ -13,7 +13,7 @@ import (
 // Read members, PBs and competition history from the same WCA export even if
 // a sync replaces the active database while a large board is loading.
 func (w *wca) GetDiyRatingRoster(ctx context.Context, ids []string) ([]types.DiyRatingMember, error) {
-	snapshot := w.currentDB()
+	snapshot, name := w.ratingDatabase()
 	members, err := diyRankingMembers(ctx, snapshot, ids)
 	if err != nil {
 		return nil, err
@@ -34,6 +34,10 @@ func (w *wca) GetDiyRatingRoster(ctx context.Context, ids []string) ([]types.Diy
 		for _, member := range batch {
 			rows = append(rows, types.DiyRatingMember{Member: member, Input: inputs[member.WcaID]})
 		}
+	}
+	if len(rows) > 0 && snapshot != nil {
+		_, _, _, targets := w.rankCounts.forDB(snapshot)
+		rows[0].RatingTargets = ratingSnapshot(name, targets)
 	}
 	return rows, nil
 }
@@ -58,7 +62,7 @@ func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []stri
 			Results:      []types.DiyRatingResult{},
 		}
 	}
-	singles, averages, participants := w.rankCounts.forDB(snapshot)
+	singles, averages, participants, _ := w.rankCounts.forDB(snapshot)
 	if singles == nil || averages == nil {
 		return nil, errors.New("WCA world rank statistics unavailable")
 	}

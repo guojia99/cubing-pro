@@ -68,13 +68,8 @@ func (s *syncer) syncFileAndSyncToDb() error {
 
 	// Step 3: 下载 ZIP（如果不存在）
 	zipPath := filepath.Join(s.SyncPath, remoteDay+".zip")
-	if _, err = os.Stat(zipPath); os.IsNotExist(err) {
-		log.Printf("Downloading WCA export for %s...", remoteDay)
-		var err error
-		zipPath, err = downloadIfNeeded(s.SyncPath, url)
-		if err != nil {
-			return fmt.Errorf("download failed: %w", err)
-		}
+	if err := downloadIfNeeded(zipPath, url); err != nil {
+		return fmt.Errorf("download failed: %w", err)
 	}
 
 	// Step 4: 解压
@@ -364,20 +359,26 @@ func (w *wca) sync() error {
 		return fmt.Errorf("sync failed: %w", err)
 	}
 
-	db, dbName, err := s.getCurrentDatabase()
-	if err != nil {
-		return fmt.Errorf("get current DB failed: %w", err)
-	}
-
-	w.dbMutex.Lock()
-	w.db = db
-	w.dbMutex.Unlock()
-	w.dbName = dbName
-
-	if err = s.clean(); err != nil {
-		log.Printf("Warning: post-sync clean failed: %v", err)
-	}
+	w.useDatabase(s.db, s.currentDB)
 	return nil
+}
+
+// Keep the immutable rank cache and roster responses across hourly checks.
+func (w *wca) useDatabase(db *gorm.DB, name string) {
+	w.dbMutex.Lock()
+	if w.db != nil && w.dbName == name {
+		same := w.db == db
+		w.dbMutex.Unlock()
+		if !same {
+			if sqlDB, err := db.DB(); err == nil {
+				_ = sqlDB.Close()
+			}
+		}
+		return
+	}
+	w.db, w.dbName = db, name
+	w.dbMutex.Unlock()
+	go w.maintainDiyRankingMonthlyIndex(db, time.Minute)
 }
 
 func (w *wca) syncLoop() {
@@ -414,20 +415,21 @@ func (w *wca) updateDb() {
 	if err != nil {
 		return
 	}
-	if len(wcaDbStr) == 0 {
+	name := strings.TrimSpace(string(wcaDbStr))
+	w.dbMutex.RLock()
+	current := w.db != nil && name == w.dbName
+	w.dbMutex.RUnlock()
+	if name == "" || current {
 		return
 	}
 
-	dsn := w.dbURL + string(wcaDbStr) + mysqlOtherSet
+	dsn := w.dbURL + name + mysqlOtherSet
 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
 	if err != nil {
 		return
 	}
 
-	w.dbMutex.Lock()
-	w.db = db
-	w.dbMutex.Unlock()
-	go w.maintainDiyRankingMonthlyIndex(db, time.Minute)
+	w.useDatabase(db, name)
 }
 
 func (w *wca) updateDbLoop() {

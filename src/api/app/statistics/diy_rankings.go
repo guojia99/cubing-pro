@@ -354,6 +354,7 @@ func DiyRankingsPerson(service *svc.Svc) gin.HandlerFunc {
 			profile, err := service.Wca.GetPersonInfo(id)
 			if err == nil {
 				profile.PersonalRecords = nil
+				profile.RatingTargets = nil
 				out = append(out, profile)
 			}
 		}

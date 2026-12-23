@@ -17,24 +17,6 @@ import (
 	"github.com/guojia99/cubing-pro/src/robot/qq_bot/Better-Bot-Go/log"
 )
 
-// copyFile 复制文件（用于跨文件系统的情况）
-func copyFile(src, dst string) error {
-	srcFile, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer srcFile.Close()
-
-	dstFile, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer dstFile.Close()
-
-	_, err = io.Copy(dstFile, srcFile)
-	return err
-}
-
 // checkRemoteFileDate 从重定向后的 URL 中提取日期（YYYYMMDD）
 func checkRemoteFileDate() (ts time.Time, url string, err error) {
 	client := &http.Client{}
@@ -59,47 +41,34 @@ func checkRemoteFileDate() (ts time.Time, url string, err error) {
 	return ts, finalURL, err
 }
 
-// downloadIfNeeded 下载文件（如果当天的 zip 不存在）
-// - 使用当前系统时间生成目标文件名：YYYYMMDD.zip
-// - url 仅用于下载，不做任何解析或校验
-func downloadIfNeeded(targetDir, fileURL string) (targetFile string, err error) {
-	dateStr := time.Now().Format("20060102") // e.g., "20251223"
-	targetFile = filepath.Join(targetDir, dateStr+".zip")
-	if _, err = os.Stat(targetFile); err == nil {
-		return
+// Use the export's UTC date for both the ZIP and the extracted directory.
+// Publish only a complete download so the next hourly check can retry a failure.
+func downloadIfNeeded(targetFile, fileURL string) error {
+	if _, err := os.Stat(targetFile); err == nil || !os.IsNotExist(err) {
+		return err
 	}
-
-	_ = os.MkdirAll(targetDir, 0755)
-
-	// 4. 临时文件下载
-	tmpFile, err := os.CreateTemp("/tmp", "download_*.zip")
-	if err != nil {
-		return
-	}
-	defer tmpFile.Close()
-	defer os.Remove(tmpFile.Name())
-
-	// 下载文件
 	resp, err := http.Get(fileURL)
 	if err != nil {
-		return
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		err = fmt.Errorf("HTTP error: %s", resp.Status)
-		return
+		return fmt.Errorf("HTTP error: %s", resp.Status)
 	}
-
-	// 写入临时文件
-	_, err = io.Copy(tmpFile, resp.Body)
+	tmp, err := os.CreateTemp(filepath.Dir(targetFile), "download_*.zip")
 	if err != nil {
-		return
+		return err
 	}
-
-	if copyErr := copyFile(tmpFile.Name(), targetFile); copyErr != nil {
-		return
+	defer os.Remove(tmp.Name())
+	_, copyErr := io.Copy(tmp, resp.Body)
+	closeErr := tmp.Close()
+	if copyErr != nil {
+		return copyErr
 	}
-	return
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(tmp.Name(), targetFile)
 }
 
 // extractFile 解压单个 ZIP 条目到目标目录

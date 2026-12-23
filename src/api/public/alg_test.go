@@ -47,8 +47,8 @@ func TestSyncedAlgorithmEndpoints(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &list); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(list.CubeKeys, "fto") || len(list.ClassMap["fto"]) != 9 {
-		t.Fatalf("expected an FTO category with nine classes")
+	if !slices.Contains(list.CubeKeys, "fto") || len(list.ClassMap["fto"]) != 11 {
+		t.Fatalf("expected an FTO category with eleven classes")
 	}
 	for _, class := range list.ClassMap["special"] {
 		if slices.Contains([]string{"FTO L3T", "FTO TCP"}, class.Name) {
@@ -69,6 +69,8 @@ func TestSyncedAlgorithmEndpoints(t *testing.T) {
 		{"FTO BTLT", "fto", 23},
 		{"FTO FTLT", "fto", 23},
 		{"FTO L6X", "fto", 35},
+		{"FTO LP", "fto", 11},
+		{"FTO L2C", "fto", 13},
 		{"LCE", "bigCube", 398},
 		{"CLL", "222", 289},
 		{"TEG1", "222", 497},
@@ -122,6 +124,14 @@ func TestSyncedAlgorithmEndpoints(t *testing.T) {
 			}
 			if detail.Name != tt.name || countClassCases(detail.AlgorithmClass) != tt.cases {
 				t.Errorf("unexpected detail name or case count for %s", tt.name)
+			}
+			if tt.name == "FTO LP" {
+				first := detail.Sets[0].AlgorithmGroups[0].Algorithms[0]
+				for _, class := range list.ClassMap[tt.cube] {
+					if class.Name == tt.name && (class.Alg != first.Algs[0] || class.Scramble == "" || class.Scramble != first.Scrambles[0]) {
+						t.Fatal("LP preview must use the first case's actual TCP setup")
+					}
+				}
 			}
 			setIDs := map[string]bool{}
 			for _, set := range detail.Sets {

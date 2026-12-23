@@ -26,8 +26,8 @@ func TestImportedLibrary(t *testing.T) {
 	if err := writeJsonToObj(filepath.Join(root, "Algs", "catalog.json"), &catalog); err != nil {
 		t.Fatal(err)
 	}
-	if len(catalog) != 63 {
-		t.Fatalf("catalog has %d sets, want 63", len(catalog))
+	if len(catalog) != 65 {
+		t.Fatalf("catalog has %d sets, want 65", len(catalog))
 	}
 	total := 0
 	for _, entry := range catalog {
@@ -94,7 +94,7 @@ func TestImportedLibrary(t *testing.T) {
 			}
 		})
 	}
-	if total != 17173 {
-		t.Errorf("imported cases = %d, want 17173", total)
+	if total != 17197 {
+		t.Errorf("imported cases = %d, want 17197", total)
 	}
 }

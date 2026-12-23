@@ -2,11 +2,11 @@
 
 公式库和论坛共用服务 MySQL 数据库（8.0.16+）。论坛接口实现见 [handlers.go](../src/api/app/formulaforum/handlers.go)。
 
-## API 启动与首次导入
+## API 启动与目录导入
 
 共享服务通过 `convenient` 统一迁移目录、论坛和通知阅读表；只有 `api.NewAPI` 引导公式目录数据导入，`gateway` 和 `robot` 不读取公式源文件。
 
-首次导入时，在 `api` 使用的 `server.yaml` 中设置 `global.algTrainersPath`，建议使用绝对路径：
+首次导入或补充新分类时，在 `api` 使用的 `server.yaml` 中设置 `global.algTrainersPath`，建议使用绝对路径。
 
 ```yaml
 global:
@@ -15,8 +15,12 @@ global:
 
 - **路径留空或未配置**：API 跳过导入，直接使用已迁移的数据库，不读取公式源文件。新库的目录列表为空时不写缓存。
 - **已配置路径、数据库尚未完成导入**：`api` 自动读取 Trainer 目录、同级的 `Algs/catalog.json` 及清单引用的数据文件。目录数据和 `formula_catalog_imports.complete` 在同一事务中提交。若源文件缺失，`api` 启动报错；修正路径或文件后重新启动即可。
-- **数据库已完成导入**：重启时跳过读取源文件，保留库内修改。原导入目录不再需要。
+- **数据库已完成导入时**，API 检查同级 [Algs/catalog.json](../build/Algs/catalog.json)，只读取标有 `importOnUpgrade` 且库内缺失的分类，追加到对应项目的末尾。已有分类按原 ID 和当前名称识别，保留顺序、改名和人工编辑。路径留空、Trainer 目录或清单缺失时继续使用数据库。若清单已列出要补充的分类但文件不完整，本次导入会回滚，修正文件后重启即可。
 - API 启动时会在同一事务内[升级 SQ-1 CSP](../src/internel/algs/csp_snapshot.go)。新装和已有题库都会保留[原版勘误](../src/internel/algs/csp.go)、人工编辑、旧 ID 和讨论。新旧快照随二进制发布，已导入的环境无需重新配置源目录。升级成功后再次启动不会重复写入。
+
+### FTO 顶层与后二中心
+
+部署时同步清单和 [FTO LP](../build/Algs/algs/fto/lp)、[FTO L2C](../build/Algs/algs/fto/l2c) 两个目录，配置上述路径后重启 API 即可，无需重置导入标记。LP 的 11 个案例以 TCP 为目标，05 和 08、06 和 09 各自共用解法，但起始状态不同。目录预览使用 `scramble`，详情使用 `scrambles[0]`。L2C 的 13 个案例只展示最后两个中心。
 
 ### SQ-1 CSP 版本与拿法
 

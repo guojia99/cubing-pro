@@ -1,6 +1,7 @@
 package algs
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -9,33 +10,45 @@ import (
 )
 
 func loadStatic(basePath string) (map[string]CubeAlgorithms, error) {
+	return loadCatalog(basePath, nil)
+}
+
+// A non-nil filter limits an existing database to opt-in catalog additions.
+func loadCatalog(basePath string, missing func(cube, name string) bool) (map[string]CubeAlgorithms, error) {
 	basePath, err := filepath.Abs(basePath)
 	if err != nil {
 		return nil, fmt.Errorf("resolve trainer directory: %w", err)
 	}
 	catalogPath := filepath.Join(filepath.Dir(basePath), "Algs", "catalog.json")
-	loaded, err := readCatalogFiles(basePath, catalogPath)
+	loaded, err := readCatalogFiles(basePath, catalogPath, missing)
 	if err != nil {
 		return nil, fmt.Errorf("load formulas (trainers: %s, catalog: %s): %w", basePath, catalogPath, err)
 	}
 	return loaded, nil
 }
 
-func readCatalogFiles(basePath, catalogPath string) (map[string]CubeAlgorithms, error) {
+func readCatalogFiles(basePath, catalogPath string, missing func(cube, name string) bool) (map[string]CubeAlgorithms, error) {
 	if info, err := os.Stat(basePath); err != nil {
+		if missing != nil && errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
 		return nil, fmt.Errorf("open trainer directory: %w", err)
 	} else if !info.IsDir() {
 		return nil, fmt.Errorf("trainer path is not a directory: %s", basePath)
 	}
 	libraryPath := filepath.Dir(catalogPath)
 	var catalog []struct {
-		Cube     string   `json:"cube"`
-		Name     string   `json:"name"`
-		Path     string   `json:"path"`
-		Replaces []string `json:"replaces"`
-		Cases    int      `json:"cases"`
+		Cube            string   `json:"cube"`
+		Name            string   `json:"name"`
+		Path            string   `json:"path"`
+		Replaces        []string `json:"replaces"`
+		Cases           int      `json:"cases"`
+		ImportOnUpgrade bool     `json:"importOnUpgrade"`
 	}
 	if err := writeJsonToObj(catalogPath, &catalog); err != nil {
+		if missing != nil && errors.Is(err, os.ErrNotExist) {
+			return nil, nil
+		}
 		return nil, fmt.Errorf("read formula catalog: %w", err)
 	}
 	if len(catalog) == 0 {
@@ -48,6 +61,9 @@ func readCatalogFiles(basePath, catalogPath string) (map[string]CubeAlgorithms, 
 		replaced[key] = make(map[string]bool)
 	}
 	for _, entry := range catalog {
+		if missing != nil && (!entry.ImportOnUpgrade || !missing(entry.Cube, entry.Name)) {
+			continue
+		}
 		cube, ok := loaded[entry.Cube]
 		if !ok || entry.Name == "" || !filepath.IsLocal(entry.Path) {
 			return nil, fmt.Errorf("invalid formula catalog entry: %q/%q", entry.Cube, entry.Name)
@@ -71,6 +87,9 @@ func readCatalogFiles(basePath, catalogPath string) (map[string]CubeAlgorithms, 
 		for _, name := range entry.Replaces {
 			replaced[entry.Cube][name] = true
 		}
+	}
+	if missing != nil {
+		return loaded, nil
 	}
 	for _, key := range CubeKeyList {
 		cube := loaded[key]

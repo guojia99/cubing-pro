@@ -91,7 +91,7 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 		return types.PersonInfo{}, err
 	}
 
-	singles, averages := w.rankCounts.forDB(db)
+	singles, averages, participants := w.rankCounts.forDB(db)
 	var out = types.PersonInfo{
 		PersonName:       person.Name,
 		WcaID:            person.WcaID,
@@ -171,16 +171,18 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 		}
 
 		b := &types.PersonResult{
-			EventId:       r.EventID,
-			Best:          r.Best,
-			BestStr:       utils.ResultsTimeFormat(r.Best, r.EventID),
-			PersonName:    person.Name,
-			PersonId:      r.PersonID,
-			WorldRank:     r.WorldRank,
-			WorldCount:    singles[r.EventID].Total,
-			WorldBest:     singles[r.EventID].Best,
-			ContinentRank: r.ContinentRank,
-			CountryRank:   r.CountryRank,
+			EventId:           r.EventID,
+			Best:              r.Best,
+			BestStr:           utils.ResultsTimeFormat(r.Best, r.EventID),
+			PersonName:        person.Name,
+			PersonId:          r.PersonID,
+			WorldRank:         r.WorldRank,
+			WorldParticipants: participants[r.EventID],
+			WorldCount:        singles[r.EventID].Total,
+			WorldBest:         singles[r.EventID].Best,
+			WorldTopTimes:     singles[r.EventID].TopTimes,
+			ContinentRank:     r.ContinentRank,
+			CountryRank:       r.CountryRank,
 		}
 
 		cc := out.PersonalRecords[r.EventID]
@@ -196,16 +198,18 @@ func (w *wca) GetPersonInfo(wcaId string) (types.PersonInfo, error) {
 		}
 
 		a := &types.PersonResult{
-			EventId:       r.EventID,
-			Best:          r.Best,
-			BestStr:       utils.ResultsTimeFormat(r.Best, r.EventID),
-			PersonName:    person.Name,
-			PersonId:      r.PersonID,
-			WorldRank:     r.WorldRank,
-			WorldCount:    averages[r.EventID].Total,
-			WorldBest:     averages[r.EventID].Best,
-			ContinentRank: r.ContinentRank,
-			CountryRank:   r.CountryRank,
+			EventId:           r.EventID,
+			Best:              r.Best,
+			BestStr:           utils.ResultsTimeFormat(r.Best, r.EventID),
+			PersonName:        person.Name,
+			PersonId:          r.PersonID,
+			WorldRank:         r.WorldRank,
+			WorldParticipants: participants[r.EventID],
+			WorldCount:        averages[r.EventID].Total,
+			WorldBest:         averages[r.EventID].Best,
+			WorldTopTimes:     averages[r.EventID].TopTimes,
+			ContinentRank:     r.ContinentRank,
+			CountryRank:       r.CountryRank,
 		}
 
 		cc := out.PersonalRecords[r.EventID]

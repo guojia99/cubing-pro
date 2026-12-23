@@ -1,0 +1,101 @@
+{
+ "1": {
+  "a": [
+   "H"
+  ],
+  "name": "LP 01",
+  "group": "LP 0",
+  "algset": "LP → TCP",
+  "scramble": "L' B L B R B R'"
+ },
+ "2": {
+  "a": [
+   "H U' H U [Uo]"
+  ],
+  "name": "LP 02",
+  "group": "LP 0",
+  "algset": "LP → TCP",
+  "scramble": "B L' B' L U' B' R B R' U B' R B R'"
+ },
+ "3": {
+  "a": [
+   "(U') H' U'"
+  ],
+  "name": "LP 03",
+  "group": "LP 1",
+  "algset": "LP → TCP",
+  "scramble": "R B' R' B U R B' R' B U"
+ },
+ "4": {
+  "a": [
+   "(U) S' U S U' [Uo]"
+  ],
+  "name": "LP 04",
+  "group": "LP 1",
+  "algset": "LP → TCP",
+  "scramble": "B L' B' L U L R' L' R U' R' L R L' U'"
+ },
+ "5": {
+  "a": [
+   "S U"
+  ],
+  "name": "LP 05",
+  "group": "LP 1",
+  "algset": "LP → TCP",
+  "scramble": "B L' B' L U' L R' L' R"
+ },
+ "6": {
+  "a": [
+   "S' U'"
+  ],
+  "name": "LP 06",
+  "group": "LP 1",
+  "algset": "LP → TCP",
+  "scramble": "L R' L' R U R' L R L'"
+ },
+ "7": {
+  "a": [
+   "S' U' S U"
+  ],
+  "name": "LP 07",
+  "group": "LP 2",
+  "algset": "LP → TCP",
+  "scramble": "L R' L' R U' L R' L' R U R' L R L'"
+ },
+ "8": {
+  "a": [
+   "S U"
+  ],
+  "name": "LP 08",
+  "group": "LP 2",
+  "algset": "LP → TCP",
+  "scramble": "L R' L' R U' L R' L' R"
+ },
+ "9": {
+  "a": [
+   "S' U'"
+  ],
+  "name": "LP 09",
+  "group": "LP 2",
+  "algset": "LP → TCP",
+  "scramble": "B L' B' L U R' L R L'"
+ },
+ "10": {
+  "a": [
+   "S' U' S' U' S U [Uo]"
+  ],
+  "name": "LP 10",
+  "group": "LP 3",
+  "algset": "LP → TCP",
+  "scramble": "B L' B' L U' L R' L' R U R' L R L' U R' L R L'"
+ },
+ "11": {
+  "a": [
+   "H U H U"
+  ],
+  "name": "LP 11",
+  "group": "LP 3",
+  "algset": "LP → TCP",
+  "scramble": "R B' R' B U' B' R B R' U' B' R B R'"
+ }
+}

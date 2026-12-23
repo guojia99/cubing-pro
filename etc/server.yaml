@@ -8,8 +8,8 @@ log:
 global:
   baseHost: "http://127.0.0.1:8080"
   debug: true
-  # 配置此路径且数据库尚未完成首次导入时，api 启动会自动导入公式；Alg-Trainers 同级须有 Algs/catalog.json。
-  # 留空或数据库已完成导入时，跳过公式源文件，直接使用数据库。
+  # 配置后，api 首次启动读取 Alg-Trainers 和同级的 Algs/catalog.json。
+  # 后续启动只补齐清单中标有 importOnUpgrade 的缺失分类。留空时直接使用数据库。
   # algTrainersPath: "/srv/cubing/Alg-Trainers"
   db:
     driver: "mysql"

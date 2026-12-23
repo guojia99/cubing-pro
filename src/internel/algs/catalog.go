@@ -45,7 +45,7 @@ func importCatalog(tx *gorm.DB, trainerPath string) error {
 		return err
 	}
 	if importState.Complete {
-		return nil
+		return importCatalogAdditions(tx, trainerPath)
 	}
 	catalog, err := loadStatic(trainerPath)
 	if err != nil {
@@ -67,6 +67,37 @@ func importCatalog(tx *gorm.DB, trainerPath string) error {
 		}
 	}
 	return tx.Model(&importState).Update("complete", true).Error
+}
+
+// The import row is locked by importCatalog. Match both the original ID and
+// the current name so that a renamed class or a manually added one is kept.
+func importCatalogAdditions(tx *gorm.DB, trainerPath string) error {
+	var rows []formula.FormulaClass
+	if err := tx.Find(&rows).Error; err != nil {
+		return err
+	}
+	existing := make(map[string]bool, len(rows))
+	next := make(map[string]int)
+	for _, row := range rows {
+		existing[row.ID] = true
+		existing[catalogID(row.Cube, row.Name)] = true
+		next[row.Cube] = max(next[row.Cube], row.Position+1)
+	}
+	catalog, err := loadCatalog(trainerPath, func(cube, name string) bool {
+		return !existing[catalogID(cube, name)]
+	})
+	if err != nil {
+		return err
+	}
+	for _, cube := range CubeKeyList {
+		for _, class := range catalog[cube].ClassList {
+			if err := importClass(tx, cube, next[cube], class); err != nil {
+				return fmt.Errorf("import %s/%s: %w", cube, class.Name, err)
+			}
+			next[cube]++
+		}
+	}
+	return nil
 }
 
 func importClass(tx *gorm.DB, cube string, position int, class AlgorithmClass) error {

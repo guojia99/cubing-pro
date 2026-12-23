@@ -87,7 +87,7 @@ sudo journalctl -u cubing_pro_api.service -u cubing_pro_gw.service -n 100 --no-p
     ...catalog 引用的数据文件
 ```
 
-设置 `global.algTrainersPath` 为 `/srv/cubing-pro/formulas/Alg-Trainers`。初始化先读同级 `Algs/catalog.json` 并校验数据，缺失 / 无效将使共享服务初始化失败。只放 `Alg-Trainers` 不够。
+设置 `global.algTrainersPath` 为 `/srv/cubing-pro/formulas/Alg-Trainers`。首次导入时 API 需要同级的 `Algs/catalog.json` 和完整数据。已有数据库[补充分类](formula-forum.md)时请一并更新清单和对应数据目录，再重启 API。
 
 ## 任务与网络依赖
 

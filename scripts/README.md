@@ -28,7 +28,7 @@ mysql -u YOUR_USER -p YOUR_DATABASE < scripts/add_oauth_states_table.sql
 
 | 脚本 | 输入/依赖 | 行为与输出 |
 | --- | --- | --- |
-| `import_local_algs.py` | `test/2x2db/`、`test/algs/` 的 catalog 和原始 JSON 快照 | 导入不含图片载荷的公式 JSON 到 `build/Algs/`，生成 catalog、哈希与来源元数据；`--check` 比对已有文件而不写入 |
+| `import_local_algs.py` | `test/2x2db/`、`test/algs/` 的快照及 `build/Algs/` 内维护的 SQ-1 CSP、FTO LP 和 L2C | 导入公式 JSON，生成清单、哈希与来源元数据。`--check` 只比对已有文件 |
 | `sync_alg_trainers.py` | 显式传入的固定版本上游 ZIP | 将所选 Trainer JSON 和 LICENSE 写入 `build/Alg-Trainers/`；对 FTO-LT 重复键做脚本定义的合并；`--check` 仅比对 |
 | `scrape_2x2db.py` | 网络访问脚本内的 2x2DB 站点 | 抓取站点 JS 数据并按站点展示规则过滤，默认写入 `test/2x2db/`；保留原始/排除条目与来源元数据，不生成图片；数量变化时停止并要求检查 |
 | `test_scrape_2x2db.py` | 同目录抓取模块及 `build/Algs/` 已发布 JSON | `unittest` 检查解析、过滤及已发布数据与原始条目的对应；不运行抓取入口，不以 `test/` 原始目录为输入 |
@@ -58,6 +58,8 @@ python3 scripts/wca_sync_to_sqlite.py
 
 ## 公式导入与来源核对
 
+[FTO LP](../build/Algs/algs/fto/lp) 和 [FTO L2C](../build/Algs/algs/fto/l2c) 的公式、分组和打乱直接在这两个目录维护。改动后运行导入脚本更新 `build/Algs/catalog.json` 中的题数和哈希。清单中的 `importOnUpgrade` 允许已有数据库在启动时[补齐缺失分类](../docs/formula-forum.md)。
+
 `test/` 被 `.gitignore` 忽略。`import_local_algs.py` 和它的 `--check` 都先要求 `test/2x2db/catalog.json`、`test/algs/catalog.json` 及对应数据，**公开克隆的导入/来源比对不是自包含流程**。本地恰好存在这些目录不代表它们随仓库发布；`scrape_2x2db.py` 也只提供 2x2DB 抓取，不能代替另一套 `test/algs/` 快照。
 
 只有已准备完整且来源明确的快照时，才执行：
@@ -76,7 +78,7 @@ python3 scripts/sync_alg_trainers.py /path/to/Alg-Trainers-3d19a613932319e332191
 python3 scripts/sync_alg_trainers.py /path/to/Alg-Trainers-3d19a613932319e33219105ad5bfd1f7a128ff24.zip
 ```
 
-来源更新应保留许可、版本、哈希与过滤规则，并审阅生成差异。运行时 `algs.Init` 从 `build/Algs/` 及配置的 Trainer 路径加载数据，不依赖原始 `test/` 快照。根忽略规则不再排除整个 `build/Alg-Trainers/`，提交前仍需核对上游文件和实际差异。
+来源更新应保留许可、版本、哈希与过滤规则，并审阅生成差异。运行时 `algs.InitCatalog` 从配置的 Trainer 路径和同级的 `Algs/` 目录加载数据，不依赖原始 `test/` 快照。根忽略规则不再排除整个 `build/Alg-Trainers/`，提交前仍需核对上游文件和实际差异。
 
 ## 按需执行示例
 

@@ -21,11 +21,14 @@ def main():
     entries = []
     pending = {}
 
-    def add(source, puzzle, slug, cube, name, replaces):
+    def add(source, puzzle, slug, cube, name, replaces, *, local=False, import_on_upgrade=False):
         relative = Path(source) / puzzle / slug
         source_dir = root / "test" / source / "data" / puzzle / slug
         origin = f"test/{source}/data/{puzzle}/{slug}"
-        if cube == "sq1" and name == "CSP":
+        if local:
+            source_dir = destination / relative
+            origin = source_dir.relative_to(root).as_posix()
+        elif cube == "sq1" and name == "CSP":
             # The old local export predates the independently verified Matt preset.
             source_dir = destination / relative
             origin = "https://squan-go.web.app/csp/presets/Matt%27s_Preset.json"
@@ -36,9 +39,12 @@ def main():
             json.loads(data)
             pending[destination / relative / filename] = data
             hashes[filename] = hashlib.sha256(data).hexdigest()
-        entries.append({"cube": cube, "name": name, "path": relative.as_posix(),
-                        "replaces": replaces, "cases": len(cases),
-                        "source": origin, "sha256": hashes})
+        entry = {"cube": cube, "name": name, "path": relative.as_posix(),
+                 "replaces": replaces, "cases": len(cases),
+                 "source": origin, "sha256": hashes}
+        if import_on_upgrade:
+            entry["importOnUpgrade"] = True
+        entries.append(entry)
 
     catalog = json.loads((root / "test" / "2x2db" / "catalog.json").read_bytes())
     for puzzle, category in catalog.items():
@@ -76,6 +82,9 @@ def main():
                 if slug in ("cp", "ep"):
                     replaces = ["CPEP"]
             add("algs", puzzle, slug, cube, name, replaces)
+
+    for slug in ("lp", "l2c"):
+        add("algs", "fto", slug, "fto", f"FTO {slug.upper()}", [], local=True, import_on_upgrade=True)
 
     pending[destination / "catalog.json"] = (json.dumps(entries, ensure_ascii=False, indent=2) + "\n").encode()
     for name in ("source.json", "source_entries.json", "excluded_entries.json"):

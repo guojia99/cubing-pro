@@ -18,6 +18,7 @@ type outputClass struct {
 	Name      string `json:"name"`
 	Image     string `json:"image"`
 	Alg       string `json:"alg"`
+	Scramble  string `json:"scramble,omitempty"`
 	CaseCount int    `json:"caseCount"`
 }
 
@@ -43,31 +44,38 @@ func AlgorithmGroups(svc *svc.Svc) gin.HandlerFunc {
 			Cube      string
 			Name      string
 			Alg       string
+			Scramble  string
 			CaseCount int
 		}
 		// Choose a preview from the earliest non-empty case, preferring a
-		// rotation-free solution in that case. Count cases independently of their solutions.
+		// rotation-free solution in that case. LP ends at TCP, so its preview
+		// also needs the starting position of that same case.
 		err := svc.DB.WithContext(ctx.Request.Context()).Raw(`
 SELECT cl.cube, cl.name,
   (SELECT COUNT(*) FROM formula_sets s
     JOIN formula_groups g ON g.set_id = s.id
     JOIN formula_cases c ON c.group_id = g.id WHERE s.class_id = cl.id AND s.revision <> 'legacy') AS case_count,
-  COALESCE((SELECT sol.moves FROM formula_sets s
+  COALESCE(preview.moves, '') AS alg,
+  COALESCE(JSON_UNQUOTE(JSON_EXTRACT(lp.scrambles, '$[0]')), '') AS scramble
+FROM formula_classes cl
+LEFT JOIN formula_solutions preview ON preview.id = (
+    SELECT sol.id FROM formula_sets s
     JOIN formula_groups g ON g.set_id = s.id
     JOIN formula_cases c ON c.group_id = g.id
     JOIN formula_solutions sol ON sol.case_id = c.id
     WHERE s.class_id = cl.id AND s.revision <> 'legacy' AND TRIM(sol.moves) <> ''
     ORDER BY s.position, g.position, c.position,
       CASE WHEN LENGTH(sol.moves) = LENGTH(REPLACE(REPLACE(REPLACE(sol.moves,'x',''),'y',''),'z','')) THEN 0 ELSE 1 END,
-      sol.position LIMIT 1), '') AS alg
-FROM formula_classes cl ORDER BY cl.cube, cl.position`).Scan(&rows).Error
+      sol.position LIMIT 1)
+LEFT JOIN formula_cases lp ON cl.cube = 'fto' AND cl.name = 'FTO LP' AND lp.id = preview.case_id
+ORDER BY cl.cube, cl.position`).Scan(&rows).Error
 		if err != nil {
 			exception.ErrDatabase.ResponseWithError(ctx, err)
 			return
 		}
 		resp := AlgorithmGroupsResponse{CubeKeys: algs.CubeKeyList, ClassMap: make(map[string][]outputClass)}
 		for _, row := range rows {
-			resp.ClassMap[row.Cube] = append(resp.ClassMap[row.Cube], outputClass{Name: row.Name, Alg: row.Alg, CaseCount: row.CaseCount})
+			resp.ClassMap[row.Cube] = append(resp.ClassMap[row.Cube], outputClass{Name: row.Name, Alg: row.Alg, Scramble: row.Scramble, CaseCount: row.CaseCount})
 		}
 		if len(rows) > 0 {
 			svc.Cache.Set(catalogOverviewCache, resp, time.Minute)

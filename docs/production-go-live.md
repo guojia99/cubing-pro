@@ -19,7 +19,7 @@ API、Gateway、Robot 都通过 `cmd/root.go` 的共享初始化：
 
 因此，Gateway 和 Robot 不是轻量静态服务：业务 MySQL 不可用时，它们也会启动失败。迁移错误在当前实现中被忽略，不能把进程启动成功当作数据库结构完整。
 
-`api` 子命令还会在监听 HTTP 之前执行公式库初始化。数据库尚未完成首次导入时，缺少有效的 `Algs/catalog.json` 或其引用文件会使 API 启动失败；已标记导入完成时，本次启动会跳过公式源文件。
+`api` 子命令还会在监听 HTTP 之前执行公式库初始化。配置 `global.algTrainersPath` 后，首次导入需要有效的 `Algs/catalog.json` 及其引用文件。后续启动只按清单[补齐标有 `importOnUpgrade` 的缺失分类](formula-forum.md)。请同时发布清单和对应数据文件，避免文件缺失导致导入失败。
 
 systemd 文件的固定约定：
 

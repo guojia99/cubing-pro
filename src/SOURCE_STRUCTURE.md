@@ -47,7 +47,7 @@ src/
 
 ## `api/`
 
-[`cmd/api/api.go`](../cmd/api/api.go) 在启动 HTTP 服务前迁移 6 张公式目录表和 3 张论坛表。仅当 `server.yaml` 配置了 `global.algTrainersPath` 且数据库尚未完成首次导入时，`api` 才读取公式源文件；`gateway` 和 `robot` 均不执行这部分初始化。
+[`cmd/api/api.go`](../cmd/api/api.go) 在启动 HTTP 服务前迁移 6 张公式目录表和 3 张论坛表。配置 `global.algTrainersPath` 后，`api` 首次导入完整目录，后续按清单补齐标有 `importOnUpgrade` 的缺失分类。`gateway` 和 `robot` 均不读取公式源文件。
 
 ### `api/api.go`
 
@@ -204,7 +204,7 @@ Trainer 算法集、表驱动与读取逻辑。
 
 | 文件 | 作用 |
 |------|------|
-| `algs.go` | 首次导入时读取 `Alg-Trainers` 与其同级 `Algs/catalog.json` 指定的公式数据，负责初始化与对外 API。 |
+| `algs.go` | 按 `Alg-Trainers` 同级的 `Algs/catalog.json` 读取公式数据，首次导入时还会读取补充的 Trainer 集合。 |
 | `catalog.go` | 公式目录表结构、16 位小写 hex 稳定 ID 与分类读取。`InitCatalog` 迁移目录表；首次导入在同一事务中写入目录数据与完成标记，后续启动保留库内修改。详见 [公式论坛运维说明](../docs/formula-forum.md)。 |
 | `consts.go` / `types.go` / `trainers_types.go` / `tables.go` | 常量、类型、Trainer 元数据与表。 |
 | `types.go` / `trainers_types.go` / `tables.go` | 类型、Trainer 元数据与表。 |

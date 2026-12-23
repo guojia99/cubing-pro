@@ -926,5 +926,35 @@
       "groups_info.json": "ee651f72dc4a825701ec9c3bc7f7a40b8f0dd37d394b2f1a4677d44671d6fb84",
       "scrambles.json": "e7cdb13bc3398ae13532b1344a89b80a55c3d4f4055d527378bed02446d6d3fe"
     }
+  },
+  {
+    "cube": "fto",
+    "name": "FTO LP",
+    "path": "algs/fto/lp",
+    "replaces": [],
+    "cases": 11,
+    "source": "build/Algs/algs/fto/lp",
+    "sha256": {
+      "algs_info.json": "601e7f080ed70ca6f2c57ce6d9385be9223a0d7ea401c36f17d8b3e39d5ba0c8",
+      "algsets_info.json": "3e12299dd264117a7abdca196c8f81c7e5e14068825994e78474e846a000b06c",
+      "groups_info.json": "fba39358ed7a41067ecb3a7b37577817d2d7007216c5a0290809db55b3638851",
+      "scrambles.json": "c369375f47674cb3b293295235d7b6188d36cdb7a69c14b523eb902ab9a55a92"
+    },
+    "importOnUpgrade": true
+  },
+  {
+    "cube": "fto",
+    "name": "FTO L2C",
+    "path": "algs/fto/l2c",
+    "replaces": [],
+    "cases": 13,
+    "source": "build/Algs/algs/fto/l2c",
+    "sha256": {
+      "algs_info.json": "e88c4292d2c108637f19dee16d51693d62c01e65e6c02513eace6d24452cce11",
+      "algsets_info.json": "a36cac71e359ed0a4ea1521e7b02d57aa1bdf82027b3c4eca94e859ed71d1198",
+      "groups_info.json": "b79888836dc78df8fa8703d3a6c961ef95a536f7d22dcc9150185340caecfd24",
+      "scrambles.json": "536f82bf84f496bc9f06d19b51228e01bae609e4321f820cca491281c9a795f3"
+    },
+    "importOnUpgrade": true
   }
 ]

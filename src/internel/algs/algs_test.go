@@ -15,7 +15,7 @@ func TestGetAlgorithms(t *testing.T) {
 	if !slices.Contains(CubeKeyList, "fto") {
 		t.Fatal("FTO is missing from the category list")
 	}
-	wantFTO := []string{"FTO L3T", "FTO TCP", "FTO LL", "FTO LT", "FTO LBT", "FTO L3C", "FTO BTLT", "FTO FTLT", "FTO L6X"}
+	wantFTO := []string{"FTO LP", "FTO L2C", "FTO L3T", "FTO TCP", "FTO LL", "FTO LT", "FTO LBT", "FTO L3C", "FTO BTLT", "FTO FTLT", "FTO L6X"}
 	if !slices.Equal(data["fto"].ClassKeys, wantFTO) {
 		t.Errorf("FTO classes = %v, want %v", data["fto"].ClassKeys, wantFTO)
 	}

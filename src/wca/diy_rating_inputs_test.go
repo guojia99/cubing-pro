@@ -20,6 +20,7 @@ func TestDiyRatingInputs(t *testing.T) {
 		&[]types.RanksSingle{
 			{PersonID: a, EventID: "333", Best: 501, WorldRank: 2, CountryRank: 1},
 			{PersonID: c, EventID: "333", Best: 400, WorldRank: 1},
+			{PersonID: a, EventID: "555bf", Best: 40000, WorldRank: 1},
 			{PersonID: a, EventID: "fto", Best: 2570, WorldRank: 1, CountryRank: 1},
 		},
 		&types.RanksAverage{PersonID: a, EventID: "333", Best: 600, WorldRank: 1},
@@ -29,6 +30,8 @@ func TestDiyRatingInputs(t *testing.T) {
 			{ID: 1, PersonID: a, CompetitionID: "Open", EventID: "333", RoundTypeID: "1", Best: 550},
 			{ID: 2, PersonID: a, CompetitionID: "Open", EventID: "333", RoundTypeID: "f", Pos: 1, Best: 501, RegionalSingleRecord: "NR"},
 			{ID: 3, PersonID: c, CompetitionID: "Open", EventID: "333", Best: 400},
+			{ID: 5, PersonID: a, CompetitionID: "Open", EventID: "555bf", Best: 40000},
+			{ID: 6, PersonID: c, CompetitionID: "Open", EventID: "555bf", Best: -1},
 			{ID: 4, PersonID: d, CompetitionID: "Open", EventID: "333", RoundTypeID: "1", Best: -1},
 		},
 		&[]types.ResultAttempt{{ResultID: 2, AttemptNumber: 2, Value: -1}, {ResultID: 2, AttemptNumber: 1, Value: 501}},
@@ -51,6 +54,9 @@ func TestDiyRatingInputs(t *testing.T) {
 		t.Fatalf("shared competition did not keep individual results separate: %+v", other)
 	}
 	p := people[a]
+	if blind := p.Records["555bf"]["single"]; blind.WorldCount != 1 || blind.WorldParticipants != 2 {
+		t.Fatalf("world population should include non-members with DNFs: %+v", blind)
+	}
 	if fto := p.Records["fto"]["single"]; fto.WorldBest != 2570 || fto.WorldCount != 1 || fto.CountryRank != 1 {
 		t.Fatalf("unexpected FTO comparison: %+v", fto)
 	}
@@ -63,7 +69,7 @@ func TestDiyRatingInputs(t *testing.T) {
 		t.Fatalf("bad history: %+v", p.Competitions)
 	}
 	i := slices.IndexFunc(p.Results, func(row types.DiyRatingResult) bool { return row.ID == 2 })
-	if len(p.Results) != 2 || i < 0 || p.Results[i].RegionalSingleRecord != "NR" || !slices.Equal(p.Results[i].Attempts, []int64{501, -1}) {
+	if len(p.Results) != 3 || i < 0 || p.Results[i].RegionalSingleRecord != "NR" || !slices.Equal(p.Results[i].Attempts, []int64{501, -1}) {
 		t.Fatalf("bad results: %+v", p.Results)
 	}
 	if err := db.Migrator().DropTable(&types.Championship{}); err != nil {

@@ -49,11 +49,11 @@ func TestNewAPIInitializesFormulaModules(t *testing.T) {
 			t.Fatal(err)
 		}
 		assertFormulaCount(t, service.DB.Table("formula_catalog_imports").Where("complete = ?", true), 1)
-		assertFormulaCount(t, service.DB.Table("formula_classes").Where("cube = ? AND name = ?", "333", "2 Look OLL"), 1)
+		assertFormulaCount(t, service.DB.Table("formula_classes").Where("`cube` = ? AND name = ?", "333", "2 Look OLL"), 1)
 		assertFormulaCount(t, service.DB.Table("formula_cases"), 2)
 
 		t.Run("restart skips missing source and keeps database edits", func(t *testing.T) {
-			if err := service.DB.Table("formula_classes").Where("cube = ? AND name = ?", "333", "2 Look OLL").Update("name", "Edited OLL").Error; err != nil {
+			if err := service.DB.Table("formula_classes").Where("`cube` = ? AND name = ?", "333", "2 Look OLL").Update("name", "Edited OLL").Error; err != nil {
 				t.Fatal(err)
 			}
 			restarted := openFormulaTestService(t, service.DB, filepath.Join(root, "missing"))

@@ -1,0 +1,41 @@
+{
+ "1": [
+  "R U' R'"
+ ],
+ "2": [
+  "R U R'"
+ ],
+ "3": [
+  "R U' R' U R U R'"
+ ],
+ "4": [
+  "R U R' U' R U' R'"
+ ],
+ "5": [
+  "R U' R' U' R U R'"
+ ],
+ "6": [
+  "R U R' U R U' R'"
+ ],
+ "7": [
+  "R U' R' U' R U' R'"
+ ],
+ "8": [
+  "R U' R' U R U' R'"
+ ],
+ "9": [
+  "R U R' U' R U R'"
+ ],
+ "10": [
+  "R U' R' U R U R' U' R U R'"
+ ],
+ "11": [
+  "R U R' U' R U' R' U R U' R'"
+ ],
+ "12": [
+  "R U' R' U' R U R' U R U' R'"
+ ],
+ "13": [
+  "R U R' U R U' R' U R U' R'"
+ ]
+}

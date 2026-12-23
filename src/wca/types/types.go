@@ -14,17 +14,29 @@ type RecordCount struct {
 	Total       int `json:"total"`
 }
 
+// WorldTopTimes holds PB cutoffs in centiseconds for one speed event and metric.
+type WorldTopTimes struct {
+	Top3    int `json:"top3"`
+	Top10   int `json:"top10"`
+	Top25   int `json:"top25"`
+	Top50   int `json:"top50"`
+	Top200  int `json:"top200"`
+	Top1000 int `json:"top1000"`
+}
+
 type PersonResult struct {
-	EventId       string `json:"eventId"`
-	Best          int    `json:"best,omitempty"`
-	BestStr       string `json:"bestStr,omitempty"`
-	PersonName    string `json:"personName,omitempty"`
-	PersonId      string `json:"personId"` // wcaId
-	WorldRank     int    `json:"world_rank"`
-	WorldCount    int    `json:"world_count,omitempty"`
-	WorldBest     int    `json:"world_best,omitempty"`
-	ContinentRank int    `json:"continent_rank"`
-	CountryRank   int    `json:"country_rank"`
+	EventId           string         `json:"eventId"`
+	Best              int            `json:"best,omitempty"`
+	BestStr           string         `json:"bestStr,omitempty"`
+	PersonName        string         `json:"personName,omitempty"`
+	PersonId          string         `json:"personId"` // wcaId
+	WorldRank         int            `json:"world_rank"`
+	WorldCount        int            `json:"world_count,omitempty"`
+	WorldParticipants int            `json:"world_participants,omitempty"`
+	WorldBest         int            `json:"world_best,omitempty"`
+	WorldTopTimes     *WorldTopTimes `json:"world_top_times,omitempty"`
+	ContinentRank     int            `json:"continent_rank"`
+	CountryRank       int            `json:"country_rank"`
 
 	Rank  int    `json:"rank"` // diy rank
 	Times string `json:"times,omitempty"`

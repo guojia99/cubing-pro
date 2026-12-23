@@ -58,7 +58,7 @@ func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []stri
 			Results:      []types.DiyRatingResult{},
 		}
 	}
-	singles, averages := w.rankCounts.forDB(snapshot)
+	singles, averages, participants := w.rankCounts.forDB(snapshot)
 	if singles == nil || averages == nil {
 		return nil, errors.New("WCA world rank statistics unavailable")
 	}
@@ -75,7 +75,9 @@ func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []stri
 			}
 			records[row.EventID][metric] = types.DiyRatingPB{
 				Best: row.Best, WorldRank: row.WorldRank, CountryRank: row.CountryRank,
-				WorldCount: stats[row.EventID].Total, WorldBest: stats[row.EventID].Best,
+				WorldParticipants: participants[row.EventID],
+				WorldTopTimes:     stats[row.EventID].TopTimes,
+				WorldCount:        stats[row.EventID].Total, WorldBest: stats[row.EventID].Best,
 			}
 		}
 	}

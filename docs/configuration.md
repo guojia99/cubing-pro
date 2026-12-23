@@ -92,7 +92,7 @@ Makefile 的 `CONFIG ?= ./local/server_local_dev.yaml` 保留旧默认值，应�
 
 ### 公式目录
 
-例如设置 `global.algTrainersPath: "/srv/cubing-pro/formulas/Alg-Trainers"` 时，必须同时准备 `/srv/cubing-pro/formulas/Algs/catalog.json` 及 catalog 引用的文件。代码从 `filepath.Dir(algTrainersPath)/Algs` 先加载公式库，catalog 不存在、为空、条目非法或数据不完整会使服务初始化失败；之后才从 `Alg-Trainers` 读取补充集合，个别补充集合读取失败会跳过。不能只复制 `Alg-Trainers` 或把 `Algs` 放到它内部。
+例如设置 `global.algTrainersPath: "/srv/cubing-pro/formulas/Alg-Trainers"` 时，应同时准备 `/srv/cubing-pro/formulas/Algs/catalog.json` 及清单引用的文件。首次导入时，API 先加载并校验清单中的公式，再读取 `Alg-Trainers` 中的补充集合。后续启动只按清单[补齐标有 `importOnUpgrade` 的缺失分类](formula-forum.md)。路径留空时直接使用数据库。
 
 ## API `api`
 

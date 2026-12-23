@@ -2,10 +2,12 @@ package wca
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
 
 	"github.com/guojia99/cubing-pro/src/wca/types"
+	"gorm.io/gorm"
 )
 
 func TestDiyRatingInputs(t *testing.T) {
@@ -63,5 +65,73 @@ func TestDiyRatingInputs(t *testing.T) {
 	i := slices.IndexFunc(p.Results, func(row types.DiyRatingResult) bool { return row.ID == 2 })
 	if len(p.Results) != 2 || i < 0 || p.Results[i].RegionalSingleRecord != "NR" || !slices.Equal(p.Results[i].Attempts, []int64{501, -1}) {
 		t.Fatalf("bad results: %+v", p.Results)
+	}
+	if err := db.Migrator().DropTable(&types.Championship{}); err != nil {
+		t.Fatal(err)
+	}
+	people, err = w.GetDiyRatingInputs(context.Background(), []string{a})
+	if err != nil || len(people[a].Competitions) != 1 || people[a].Competitions[0].ChampionshipTypes != nil {
+		t.Fatalf("export without championship metadata: %+v, err = %v", people, err)
+	}
+}
+
+func TestDiyRatingRoster(t *testing.T) {
+	db := openRankDB(t)
+	if err := db.AutoMigrate(&types.Person{}, &types.Country{}, &types.RanksAverage{}, &types.Result{}, &types.ResultAttempt{}, &types.Competition{}, &types.Championship{}); err != nil {
+		t.Fatal(err)
+	}
+	ids := []string{"2020NONE01"}
+	var members []types.Person
+	var singles []types.RanksSingle
+	for i := 0; i < 125; i++ {
+		id := fmt.Sprintf("2020ABC%c%02d", 'A'+i/99, i%99+1)
+		ids = append(ids, id)
+		members = append(members, types.Person{WcaID: id, Name: id, CountryID: "Test", SubID: 1})
+		singles = append(singles, types.RanksSingle{PersonID: id, EventID: "333", Best: 500 + i, WorldRank: i + 1})
+	}
+	last := ids[len(ids)-1]
+	for _, data := range []any{
+		&members, &singles, &types.Country{ID: "Test", ISO2: "TC"},
+		&types.Result{ID: 1, PersonID: last, CompetitionID: "Open", EventID: "333", Best: 624},
+		&types.ResultAttempt{ResultID: 1, AttemptNumber: 1, Value: 624},
+		&types.Competition{ID: "Open", Year: 2026, Month: 3, Day: 1},
+	} {
+		if err := db.Create(data).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	w := &wca{db: db}
+	ctx := context.Background()
+	if rows, err := w.GetDiyRatingRoster(ctx, nil); err != nil || rows == nil || len(rows) != 0 {
+		t.Fatalf("empty roster = %+v, err = %v", rows, err)
+	}
+	// Simulate a sync immediately after reading the members. Both SQL batches
+	// must finish against the original export, including the last player's history.
+	if err := db.Callback().Row().After("gorm:row").Register("test:swap_roster_db", func(*gorm.DB) {
+		w.dbMutex.Lock()
+		w.db = nil
+		w.dbMutex.Unlock()
+	}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := w.GetDiyRatingRoster(ctx, ids)
+	if err != nil || len(rows) != len(ids) || w.currentDB() != nil {
+		t.Fatalf("got %d rows, err = %v", len(rows), err)
+	}
+	if rows[0].Member.WcaID != ids[0] || rows[0].Input != nil {
+		t.Fatalf("missing member = %+v", rows[0])
+	}
+	for i, row := range rows[1:] {
+		if row.Member.WcaID != ids[i+1] || row.Member.Iso2 != "TC" || row.Input == nil {
+			t.Fatalf("member %d = %+v", i, row)
+		}
+		pb := row.Input.Records["333"]["single"]
+		if pb.Best != 500+i || pb.WorldBest != 500 || pb.WorldCount != 125 {
+			t.Fatalf("PB %d = %+v", i, pb)
+		}
+	}
+	input := rows[len(rows)-1].Input
+	if input.CompetitionCount != 1 || len(input.Competitions) != 1 || len(input.Results) != 1 || !slices.Equal(input.Results[0].Attempts, []int64{624}) {
+		t.Fatalf("last member's history = %+v", input)
 	}
 }

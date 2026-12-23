@@ -58,7 +58,9 @@ func buildLocalProxyMap(proxies []configs.LocalProxyConfig) map[string]*httputil
 func (g *Gateway) baseRoute() gin.HandlerFunc {
 	api, _ := url.Parse(fmt.Sprintf("http://%s:%d", g.cfg.APIConfig.Host, g.cfg.APIConfig.Port))
 	proxyApi := httputil.NewSingleHostReverseProxy(api)
-	configureReverseProxy(proxyApi)
+	// The gateway gzip middleware excludes /v3/cube-api. Let the API negotiate
+	// its own encoding so cached gzip responses can pass through unchanged.
+	proxyApi.ModifyResponse = ensureProxiedCharset
 
 	blddbApi, _ := url.Parse(fmt.Sprintf("http://localhost:%d", g.cfg.Gateway.BldDBPort))
 	bldDbProxy := httputil.NewSingleHostReverseProxy(blddbApi)

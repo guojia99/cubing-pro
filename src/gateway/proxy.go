@@ -47,7 +47,10 @@ func configureReverseProxy(p *httputil.ReverseProxy) {
 func normalizeProxiedResponse(resp *http.Response) error {
 	resp.Header.Del("Content-Encoding")
 	resp.Header.Del("Content-Length")
+	return ensureProxiedCharset(resp)
+}
 
+func ensureProxiedCharset(resp *http.Response) error {
 	ct := resp.Header.Get("Content-Type")
 	if ct == "" {
 		return nil

@@ -12,12 +12,10 @@ type okMsg struct {
 	Msg  string      `json:"msg"`
 }
 
+func OKPayload(data any) okMsg {
+	return okMsg{Code: "200", Data: data, Msg: "ok"}
+}
+
 func ResponseOK(ctx *gin.Context, data interface{}) {
-	ctx.JSON(
-		http.StatusOK, okMsg{
-			Code: "200",
-			Data: data,
-			Msg:  "ok",
-		},
-	)
+	ctx.JSON(http.StatusOK, OKPayload(data))
 }

@@ -324,10 +324,10 @@ func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
 
 // A nil list means the snapshot has no championship data. A known ordinary
 // competition has an empty list. The rating formula distinguishes the two.
-func setChampionshipTypes(db *gorm.DB, ids []string, comps []types.Competition) {
+func setChampionshipTypes(db *gorm.DB, ids []string, comps []types.Competition) error {
 	var rows []types.Championship
 	if err := db.Select("competition_id, championship_type").Where("competition_id IN ?", ids).Order("id").Find(&rows).Error; err != nil {
-		return
+		return err
 	}
 	byCompetition := make(map[string][]string)
 	for _, row := range rows {
@@ -336,6 +336,7 @@ func setChampionshipTypes(db *gorm.DB, ids []string, comps []types.Competition) 
 	for i := range comps {
 		comps[i].ChampionshipTypes = append([]string{}, byCompetition[comps[i].ID]...)
 	}
+	return nil
 }
 
 func (w *wca) getResultAttemptMap(results []types.Result) map[int64][]int64 {

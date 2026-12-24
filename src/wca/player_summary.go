@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const summaryVersion = 4
+const summaryVersion = 7
 
 // A live edition expires when the export changes. Freeze the first edition
 // produced from a post-season export, never a partial December snapshot.
@@ -68,7 +68,7 @@ func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, y
 	for i := range rows {
 		r := &rows[i]
 		y := r.CompetitionDay / 10000
-		if y <= year && y > year-10 {
+		if y <= year {
 			ids = append(ids, r.ID)
 			byID[r.ID] = r
 			if _, ok := report.Meets[r.CompetitionID]; !ok {
@@ -123,15 +123,31 @@ type summaryWindow struct {
 	events   map[string]int
 	meet     types.SummaryMeet
 	entered  map[string]bool
-	recorded map[string]bool
+	averages map[string][]int
+	finals   map[string]*types.SummaryPlacement
+	pbRun    int
+	pbStart  string
+	dates    []string // First competition ID on each distinct day, in date order.
+}
+
+type summaryPB struct {
+	value int
+	date  string
 }
 
 func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64) []types.SummaryPeriod {
-	spans := [...]int{1, 3, 5, 10}
+	// The career can have the same length as a fixed window. Keep its own
+	// identity, including in the first season and before the player's debut.
+	start := year
+	if len(rounds) > 0 {
+		start = min(year, rounds[0].CompetitionDay/10000)
+	}
+	spans := [...]int{1, 3, 5, 10, year - start + 1}
 	periods := make([]types.SummaryPeriod, len(spans))
 	windows := make([]summaryWindow, len(spans))
 	for i, years := range spans {
 		p := &periods[i]
+		p.Career = i == len(spans)-1
 		p.Years, p.StartYear = years, year-years+1
 		p.Cities, p.Events, p.Peers = []types.SummaryCity{}, []types.SummaryEvent{}, []types.SummaryPeer{}
 		for y := p.StartYear; y <= year; y++ {
@@ -145,25 +161,32 @@ func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64)
 		}
 		p.Calendar = make([]int, 12*years)
 		p.Debuts, p.Gains = []string{}, []types.SummaryGain{}
-		windows[i] = summaryWindow{SummaryPeriod: p, cities: make(map[string]int), events: make(map[string]int), entered: make(map[string]bool), recorded: make(map[string]bool)}
+		p.NearPBs = []types.SummaryNearPB{}
+		p.AverageGains, p.Consistency, p.Placements = []types.SummaryGain{}, []types.SummaryConsistency{}, []types.SummaryPlacement{}
+		windows[i] = summaryWindow{SummaryPeriod: p, cities: make(map[string]int), events: make(map[string]int), entered: make(map[string]bool),
+			averages: make(map[string][]int), finals: make(map[string]*types.SummaryPlacement)}
 	}
 	// Compare each round to the entire career, including results before the
-	// longest window. A first valid result counts, an equal result does not.
-	singles, averages := make(map[string]int), make(map[string]int)
+	// fixed windows. A first valid result counts, an equal result does not.
+	singles, averages := make(map[string]summaryPB), make(map[string]summaryPB)
 	seenCities, seenEvents := make(map[string]bool), make(map[string]bool)
 	for _, r := range rounds {
 		y, m := r.CompetitionDay/10000, r.CompetitionDay/100%100
 		if y > year || m < 1 || m > 12 {
 			continue
 		}
-		previous := singles[r.EventID]
+		previous, previousAvg := singles[r.EventID], averages[r.EventID]
+		date := formatDiyRankingCompetitionDay(r.CompetitionDay)
 		city := summaryCityKey(r)
-		single, average := improves(r.Best, singles[r.EventID]), improves(r.Average, averages[r.EventID])
+		single, average := improves(r.Best, previous.value), improves(r.Average, previousAvg.value)
+		var singleRecord, averageRecord *types.SummaryRecord
 		if single {
-			singles[r.EventID] = r.Best
+			singleRecord = brokenRecord(r.EventID, previous, r.Best, date)
+			singles[r.EventID] = summaryPB{r.Best, date}
 		}
 		if average {
-			averages[r.EventID] = r.Average
+			averageRecord = brokenRecord(r.EventID, previousAvg, r.Average, date)
+			averages[r.EventID] = summaryPB{r.Average, date}
 		}
 		for i := range windows {
 			w := &windows[i]
@@ -176,7 +199,10 @@ func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64)
 			}
 			if w.Last.ID != r.CompetitionID {
 				w.finishMeet()
-				w.Last = types.SummaryCompetition{ID: r.CompetitionID, Name: r.Name, Date: formatDiyRankingCompetitionDay(r.CompetitionDay)}
+				if date != w.Last.Date {
+					w.dates = append(w.dates, r.CompetitionID)
+				}
+				w.Last = types.SummaryCompetition{ID: r.CompetitionID, Name: r.Name, Date: date}
 				w.meet = types.SummaryMeet{SummaryCompetition: w.Last}
 				if w.Competitions == 0 {
 					w.First = w.Last
@@ -191,7 +217,14 @@ func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64)
 			}
 			if _, ok := w.events[r.EventID]; !ok {
 				w.events[r.EventID] = len(w.Events)
-				w.Events = append(w.Events, types.SummaryEvent{EventID: r.EventID, PreviousBest: previous, History: []types.SummaryEventPoint{}})
+				w.Events = append(w.Events, types.SummaryEvent{EventID: r.EventID, PreviousBest: previous.value, PreviousAverage: previousAvg.value,
+					History: []types.SummaryEventPoint{}, AverageHistory: []types.SummaryEventPoint{}})
+			}
+			if singleRecord != nil && (w.LongestSingle == nil || singleRecord.Days > w.LongestSingle.Days) {
+				w.LongestSingle = singleRecord
+			}
+			if averageRecord != nil && (w.LongestAverage == nil || averageRecord.Days > w.LongestAverage.Days) {
+				w.LongestAverage = averageRecord
 			}
 			w.addRound(r, attempts[r.ID], &w.Trend[index], single, average)
 		}
@@ -236,6 +269,15 @@ func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64)
 
 func improves(score, best int) bool { return score > 0 && (best == 0 || score < best) }
 
+func addSummaryPoint(points []types.SummaryEventPoint, meet types.SummaryCompetition, value int) []types.SummaryEventPoint {
+	if len(points) == 0 || points[len(points)-1].MeetID != meet.ID {
+		return append(points, types.SummaryEventPoint{MeetID: meet.ID, Date: meet.Date, Best: value})
+	}
+	last := &points[len(points)-1]
+	last.Best = min(last.Best, value)
+	return points
+}
+
 func (w *summaryWindow) addRound(r summaryRound, values []int64, point *types.SummaryBucket, single, average bool) {
 	if !w.entered[r.EventID] {
 		w.entered[r.EventID] = true
@@ -244,34 +286,45 @@ func (w *summaryWindow) addRound(r summaryRound, values []int64, point *types.Su
 	e := &w.Events[w.events[r.EventID]]
 	e.Rounds++
 	w.Rounds++
+	point.Rounds++
 	if improves(r.Best, e.Best) {
 		e.Best = r.Best
 		e.Source = &types.SummaryBest{SummaryCompetition: w.Last, Round: r.RoundTypeID, Attempt: r.BestAttempt, Scrambles: []types.SummaryScramble{}}
 	}
 	if r.Best > 0 {
-		if !w.recorded[r.EventID] {
-			e.History = append(e.History, types.SummaryEventPoint{Date: w.Last.Date, Best: r.Best})
-			w.recorded[r.EventID] = true
-		} else {
-			last := &e.History[len(e.History)-1]
-			last.Best = min(last.Best, r.Best)
+		if e.FirstSingle == 0 {
+			e.FirstSingle = r.Best
 		}
+		e.History = addSummaryPoint(e.History, w.Last, r.Best)
 	}
 	if improves(r.Average, e.Average) {
 		e.Average = r.Average
+		e.AverageMeetID = w.Last.ID
+	}
+	if r.Average > 0 {
+		if e.FirstAverage == 0 {
+			e.FirstAverage = r.Average
+		}
+		e.AverageHistory = addSummaryPoint(e.AverageHistory, w.Last, r.Average)
+		w.averages[r.EventID] = append(w.averages[r.EventID], r.Average)
 	}
 	if r.IsFinal {
 		w.Finals++
-		if r.Best > 0 && r.Pos >= 1 && r.Pos <= 3 {
-			w.Medals[r.Pos-1]++
-			w.Podiums++
-		}
+		point.Finals++
+		w.addFinal(r, point)
 	}
 	if single {
 		w.SinglePBs++
+		e.SinglePBs++
+		point.SinglePBs++
 	}
 	if average {
 		w.AveragePBs++
+		e.AveragePBs++
+		point.AveragePBs++
+	}
+	if single && average {
+		w.DoublePBs++
 	}
 	for _, pb := range []bool{single, average} {
 		if pb {
@@ -286,11 +339,13 @@ func (w *summaryWindow) addRound(r summaryRound, values []int64, point *types.Su
 		clean = clean && v > 0
 		switch {
 		case v > 0:
+			e.Attempts++
 			w.Solved++
 			e.Solved++
 			point.Solved++
 			w.meet.Solved++
 		case v == -1:
+			e.Attempts++
 			w.DNF++
 		case v == -2:
 			w.DNS++
@@ -380,6 +435,11 @@ func summaryPeers(db *gorm.DB, id string, competitions map[string]types.SummaryC
 				continue
 			}
 			p.PeerCount++
+			if first == 0 {
+				p.NewPeers++
+			} else {
+				p.ReturningPeers++
+			}
 			if n > 1 {
 				p.RepeatPeers++
 			}

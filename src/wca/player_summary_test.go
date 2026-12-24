@@ -24,8 +24,17 @@ func TestPlayerSummaryWindows(t *testing.T) {
 		{CompetitionID: "future", CompetitionDay: 20270101, EventID: "333", Best: 850},
 	}
 	periods := summaryPeriods(2026, rounds, map[int64][]int64{1: {1000, 0, -2, -1}, 2: {900}, 3: {-1}})
-	for i, p := range periods {
-		if p.Competitions != i+2 || p.PBs != 3 || p.SinglePBs != 1 || p.AveragePBs != 2 || p.Podiums != 1 || p.Medals[1] != 1 {
+	if len(periods) != 5 {
+		t.Fatalf("expected four fixed periods and a career, got %d", len(periods))
+	}
+	career := periods[4]
+	if !career.Career || career.Years != 11 || career.StartYear != 2016 || career.Competitions != 6 || career.PBs != 4 ||
+		career.First.ID != "pre" || career.Last.ID != "multi" || len(career.Calendar) != 132 || len(career.Trend) != 11 ||
+		!slices.Equal(career.TimelineIDs, []string{"ten", "five", "three", "now"}) {
+		t.Fatalf("career: %+v", career)
+	}
+	for i, p := range periods[:4] {
+		if p.Career || p.Competitions != i+2 || p.PBs != 3 || p.SinglePBs != 1 || p.AveragePBs != 2 || p.Podiums != 1 || p.Medals[1] != 1 {
 			t.Fatalf("period %d: %+v", i, p)
 		}
 		if p.Solved != 2 || p.Attempts != 4 || p.DNF != 2 || p.DNS != 1 || p.SuccessRate != 50 || p.Events[0].Best != 900 {
@@ -50,6 +59,36 @@ func TestPlayerSummaryWindows(t *testing.T) {
 	}
 }
 
+func TestPlayerSummaryTimeline(t *testing.T) {
+	var rounds []summaryRound
+	for i := range 22 {
+		day := time.Date(2024, 2, 21+i, 0, 0, 0, 0, time.UTC)
+		for _, suffix := range []string{"a", "a", "b"} { // multiple rounds, two meets per day
+			rounds = append(rounds, summaryRound{CompetitionID: day.Format(time.DateOnly) + suffix, CompetitionDay: 20240000 + int(day.Month())*100 + day.Day(), EventID: "333"})
+		}
+	}
+	periods := summaryPeriods(2024, rounds, nil)
+	p, career := periods[0], periods[4]
+	if p.Career || !career.Career || career.Years != 1 || len(career.Trend) != 12 || len(career.Calendar) != 12 ||
+		p.First.ID != "2024-02-21a" || p.Last.ID != "2024-03-13b" || p.ElapsedDays != 21 || len(p.TimelineIDs) != 5 ||
+		!slices.Equal(p.TimelineIDs, career.TimelineIDs) || !slices.Equal(p.TimelineIDs, summaryPeriods(2024, rounds, nil)[0].TimelineIDs) {
+		t.Fatalf("timeline: %+v", p)
+	}
+	for i, id := range p.TimelineIDs {
+		if id < rounds[3*(1+4*i)].CompetitionID || id >= rounds[3*(5+4*i)].CompetitionID {
+			t.Errorf("sample outside segment %d: %v", i, p.TimelineIDs)
+		}
+	}
+	for _, n := range []int{0, 1, 3, 4} {
+		if got := summaryPeriods(2024, rounds[:n], nil)[4]; got.TimelineIDs == nil || len(got.TimelineIDs) != 0 || got.ElapsedDays != n/4 {
+			t.Fatalf("short timeline for %d rounds: %+v", n, got)
+		}
+	}
+	if before := summaryPeriods(2023, rounds, nil)[4]; before.StartYear != 2023 || before.Competitions > 0 || len(before.TimelineIDs) > 0 {
+		t.Fatalf("before debut: %+v", before)
+	}
+}
+
 func TestPlayerSummaryArchive(t *testing.T) {
 	db, store := testutil.OpenMySQL(t), testutil.OpenMySQL(t)
 	if err := db.AutoMigrate(&types.Person{}, &types.Competition{}, &types.RoundType{}, &types.Result{}, &types.ResultAttempt{}, &types.Scramble{}); err != nil {
@@ -61,7 +100,7 @@ func TestPlayerSummaryArchive(t *testing.T) {
 	const a, b = "2018GUOZ01", "2020ABCD01"
 	for _, v := range []any{
 		&[]types.Person{{WcaID: a, SubID: 1, Name: "Player"}, {WcaID: b, SubID: 1, Name: "Friend"}},
-		&[]types.Competition{{ID: "a", Year: 2025, Month: 12, Day: 31, EndYear: 2026, EndMonth: 1, EndDay: 1}, {ID: "b", Year: 2024, Month: 1, Day: 2}, {ID: "x", Year: 2026, Month: 2, Day: 1, Cancelled: 1}},
+		&[]types.Competition{{ID: "a", Year: 2025, Month: 12, Day: 31, EndYear: 2026, EndMonth: 1, EndDay: 1}, {ID: "b", Year: 2024, Month: 1, Day: 2}, {ID: "x", Year: 2026, Month: 2, Day: 1, Cancelled: 1}, {ID: "early", Year: 2015, Month: 2, Day: 3}},
 		&types.RoundType{ID: "f", Rank: 99, Final: true},
 		&[]types.Result{
 			{ID: 1, CompetitionID: "a", PersonID: a, RoundTypeID: "f", EventID: "333", Best: 1234, Pos: 1},
@@ -70,12 +109,16 @@ func TestPlayerSummaryArchive(t *testing.T) {
 			{ID: 4, CompetitionID: "b", PersonID: a, RoundTypeID: "f", EventID: "333"},
 			{ID: 5, CompetitionID: "b", PersonID: b, RoundTypeID: "f", EventID: "222"},
 			{ID: 6, CompetitionID: "x", PersonID: a, RoundTypeID: "f", EventID: "333"},
+			{ID: 7, CompetitionID: "early", PersonID: a, RoundTypeID: "f", EventID: "444", Best: 4500},
+			{ID: 8, CompetitionID: "early", PersonID: b, RoundTypeID: "f", EventID: "333"},
 		},
 		&[]types.ResultAttempt{
 			{ResultID: 1, AttemptNumber: 2, Value: 1234, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 			{ResultID: 1, AttemptNumber: 3, Value: 1234, CreatedAt: time.Now(), UpdatedAt: time.Now()},
+			{ResultID: 7, AttemptNumber: 1, Value: 4500, CreatedAt: time.Now(), UpdatedAt: time.Now()},
 		},
 		&[]types.Scramble{
+			{CompetitionID: "early", EventID: "444", RoundTypeID: "f", GroupID: "A", ScrambleNum: 1, Scramble: "Rw2"},
 			{CompetitionID: "a", EventID: "333", RoundTypeID: "f", GroupID: "B", ScrambleNum: 2, Scramble: "R2 F"},
 			{CompetitionID: "a", EventID: "333", RoundTypeID: "f", GroupID: "A", ScrambleNum: 2, Scramble: "  U   F2 "},
 			{CompetitionID: "a", EventID: "333", RoundTypeID: "f", GroupID: "A", ScrambleNum: 2, Scramble: "R", IsExtra: true},
@@ -101,9 +144,16 @@ func TestPlayerSummaryArchive(t *testing.T) {
 	if p.Competitions != 1 || p.Podiums != 1 || p.Solved != 2 || p.PeerCount != 1 || p.Peers[0].Name != "Friend" || p.Peers[0].Competitions != 1 || r.Periods[1].Peers[0].Competitions != 2 {
 		t.Fatal(r)
 	}
-	if len(r.Meets) != 2 || r.Meets["a"].Date != "2026-01-01" || p.RepeatPeers != 0 || r.Periods[1].RepeatPeers != 1 ||
+	if len(r.Meets) != 3 || r.Meets["a"].Date != "2026-01-01" || p.RepeatPeers != 0 || r.Periods[1].RepeatPeers != 1 ||
+		p.NewPeers != 0 || p.ReturningPeers != 1 || r.Periods[4].NewPeers != 1 || r.Periods[4].ReturningPeers != 0 ||
 		!slices.Equal(p.Peers[0].MeetIDs, []string{"a"}) || !slices.Equal(r.Periods[1].Peers[0].MeetIDs, []string{"b", "a"}) {
 		t.Fatalf("shared competitions: %+v", r)
+	}
+	career := r.Periods[4]
+	if career.Solved != 3 || r.Periods[3].Solved != 2 || career.Years != 12 || !career.Career ||
+		!slices.Equal(career.Peers[0].MeetIDs, []string{"early", "b", "a"}) || !slices.Equal(career.TimelineIDs, []string{"b"}) ||
+		career.Events[1].Source.Scrambles[0].Moves != "Rw2" || r.Meets["early"].Date != "2015-02-03" {
+		t.Fatalf("missing early results, scrambles or peers: %+v", career)
 	}
 	for _, window := range r.Periods {
 		best := window.Events[0].Source
@@ -143,7 +193,84 @@ func TestPlayerSummaryInsights(t *testing.T) {
 		t.Fatalf("gains: %+v, %+v", y.Gains, tr.Gains)
 	}
 	e := tr.Events[1]
-	if e.EventID != "333" || e.Source.ID != "first" || e.CleanRounds != 1 || !slices.Equal(e.History, []types.SummaryEventPoint{{Date: "2025-12-10", Best: 1000}, {Date: "2026-01-10", Best: 1000}}) {
+	if e.EventID != "333" || e.Source.ID != "first" || e.CleanRounds != 1 || !slices.Equal(e.History, []types.SummaryEventPoint{{MeetID: "first", Date: "2025-12-10", Best: 1000}, {MeetID: "next", Date: "2026-01-10", Best: 1000}}) {
 		t.Fatalf("history: %+v", e)
+	}
+}
+
+func TestPlayerSummaryOfficialAverages(t *testing.T) {
+	rounds := []summaryRound{
+		{CompetitionID: "old", CompetitionDay: 20250201, EventID: "333", Best: 900, Average: 1250},
+		{ID: 1, CompetitionID: "A", CompetitionDay: 20260201, EventID: "333", Best: 950, Average: 1000},
+		{ID: 2, CompetitionID: "A", CompetitionDay: 20260201, EventID: "333", Best: 850, Average: 1050, IsFinal: true, Pos: 5},
+		{ID: 3, CompetitionID: "B", CompetitionDay: 20260201, EventID: "333", Best: 800, Average: -1, IsFinal: true, Pos: 8},
+		{ID: 4, CompetitionID: "C", CompetitionDay: 20260202, EventID: "333", Best: 800, Average: 1000, IsFinal: true, Pos: 3},
+		{ID: 5, CompetitionID: "D", CompetitionDay: 20260203, EventID: "333", Best: 1000, Average: 1051, IsFinal: true, Pos: 3},
+		{ID: 6, CompetitionID: "E", CompetitionDay: 20260204, EventID: "333", Best: -1, Average: 0, IsFinal: true, Pos: 1},
+	}
+	periods := summaryPeriods(2026, rounds, map[int64][]int64{1: {950, -1, -2}, 2: {850}, 3: {800}, 6: {-1}})
+	p := periods[0]
+	e := p.Events[0]
+	if e.PreviousAverage != 1250 || e.Average != 1000 || e.AverageMeetID != "A" || e.Source.ID != "B" || e.SinglePBs != 2 || e.AveragePBs != 1 || e.Attempts != 5 || e.SuccessRate != 60 ||
+		len(e.History) != 4 || e.History[0].Best != 850 || e.History[1].MeetID != "B" || len(e.AverageHistory) != 3 || e.AverageHistory[0].Best != 1000 || e.AverageHistory[1].MeetID != "C" {
+		t.Fatalf("independent per-meet scores: %+v", e)
+	}
+	if !slices.Equal(p.AverageGains, []types.SummaryGain{{EventID: "333", Before: 1250, Best: 1000, Percent: 20}}) || len(p.Gains) != 1 || p.Gains[0].Percent != 11.1 ||
+		p.LongestAverage == nil || p.LongestAverage.Days != 365 || p.LongestAverage.Before != 1250 || p.LongestSingle.Days != 365 || p.LongestSingle.Best != 850 {
+		t.Fatalf("independent records: %+v", p)
+	}
+	if !slices.Equal(p.Consistency, []types.SummaryConsistency{{EventID: "333", Best: 1000, Median: 1025, Rounds: 4, NearBest: 3, Percent: 75}}) ||
+		!slices.Equal(p.Placements, []types.SummaryPlacement{{EventID: "333", MeetID: "C", Place: 3, Finals: 4, Podiums: 2}}) || p.TopTen != 4 {
+		t.Fatalf("5%% boundary, ties or invalid finals: %+v", p)
+	}
+	b := p.Trend[1]
+	if b.Rounds != 6 || b.Finals != 5 || b.Podiums != 2 || b.AveragePBs != 1 || b.SinglePBs != 2 || p.DoublePBs != 0 || p.PBMeets != 2 || p.PBStreak != 2 || p.PBStreakEnd != "2026-02-01" {
+		t.Fatalf("meet and round counts: %+v", p)
+	}
+	for _, w := range periods[1:] {
+		if !w.AverageGains[0].FromFirst || w.AverageGains[0].Before != 1250 || w.DoublePBs != 1 || w.PBStreak != 3 || w.PBStreakStart != "2025-02-01" {
+			t.Fatalf("first-round baseline: %+v", w)
+		}
+	}
+}
+
+func TestPlayerSummaryNewAverage(t *testing.T) {
+	rounds := []summaryRound{
+		{CompetitionID: "past", CompetitionDay: 20221230, EventID: "333fm", Best: 25, Average: -1},
+		{CompetitionID: "debut", CompetitionDay: 20260101, EventID: "333fm", Best: 26, Average: 3000},
+		{CompetitionID: "debut", CompetitionDay: 20260101, EventID: "333fm", Best: 25, Average: 2833},
+		{CompetitionID: "tie", CompetitionDay: 20260105, EventID: "333fm", Best: 25, Average: 2833},
+		{CompetitionID: "solo", CompetitionDay: 20260108, EventID: "333mbf", Best: 970162501},
+		{CompetitionID: "solo", CompetitionDay: 20260108, EventID: "333mbf", Best: 960162501},
+	}
+	p := summaryPeriods(2026, rounds, nil)[0]
+	if len(p.Gains) != 0 || !slices.Equal(p.AverageGains, []types.SummaryGain{{EventID: "333fm", Before: 3000, Best: 2833, FromFirst: true, Percent: 5.6}}) ||
+		p.LongestAverage != nil || p.AveragePBs != 2 || p.PBStreak != 1 || p.PBMeets != 2 || len(p.Consistency) != 1 || p.Consistency[0].Median != 2833 || p.Consistency[0].Percent != 66.7 {
+		t.Fatalf("new average and multi-blind: %+v", p)
+	}
+}
+
+func TestPlayerSummaryNearPBs(t *testing.T) {
+	rows := []summaryRound{
+		{CompetitionID: "pre", CompetitionDay: 20250101, EventID: "333", Best: 800, Average: 1000},
+		{CompetitionID: "pre", CompetitionDay: 20250101, EventID: "333fm", Best: 25, Average: 3000},
+		{CompetitionID: "pre", CompetitionDay: 20250101, EventID: "333mbf", Best: 960162501},
+		{CompetitionID: "A", CompetitionDay: 20260101, EventID: "333", Best: 800, Average: 1051},
+		{CompetitionID: "A", CompetitionDay: 20260101, EventID: "333fm", Best: 26, Average: 3100},
+		{CompetitionID: "A", CompetitionDay: 20260101, EventID: "333mbf", Best: 960162501},
+		{CompetitionID: "B", CompetitionDay: 20260102, EventID: "333", Best: 810, Average: 1050},
+		{CompetitionID: "B", CompetitionDay: 20260102, EventID: "333fm", Best: 24, Average: -1},
+	}
+	if list := summaryPeriods(2026, rows[:6], nil)[0].NearPBs; len(list) != 3 || list[2].EventID != "333fm" || list[2].Gap != 1 {
+		t.Fatalf("threshold or multi-blind: %+v", list)
+	}
+	periods := summaryPeriods(2026, rows, nil)
+	want := []types.SummaryNearPB{
+		{EventID: "333", Kind: "single", MeetID: "A", Before: 800, Best: 800},
+		{EventID: "333fm", Kind: "average", MeetID: "A", Before: 3000, Best: 3100, Gap: 100},
+		{EventID: "333", Kind: "average", MeetID: "B", Before: 1000, Best: 1050, Gap: 50},
+	}
+	if !slices.Equal(periods[0].NearPBs, want) || len(periods[0].Gains) != 1 || len(periods[4].NearPBs) != 0 {
+		t.Fatalf("ties, subsequent improvements or missing baseline: %+v", periods[0].NearPBs)
 	}
 }

@@ -137,7 +137,8 @@ func (w summaryWindow) finishInsights() {
 		}
 	}
 	compareGain := func(a, b types.SummaryGain) int {
-		return cmp.Or(cmp.Compare(b.Percent, a.Percent), cmp.Compare(a.EventID, b.EventID))
+		return cmp.Or(cmp.Compare(int64(a.Best)*int64(b.Before), int64(b.Best)*int64(a.Before)),
+			cmp.Compare(a.EventID, b.EventID))
 	}
 	slices.SortFunc(w.Gains, compareGain)
 	slices.SortFunc(w.AverageGains, compareGain)

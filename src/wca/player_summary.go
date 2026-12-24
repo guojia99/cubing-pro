@@ -17,16 +17,37 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-const summaryVersion = 7
+const summaryVersion = 9
 
-// A live edition expires when the export changes. Freeze the first edition
-// produced from a post-season export, never a partial December snapshot.
-func summaryFresh(row wca_model.PlayerSummary, source string) bool {
-	date, err := time.Parse("wca_20060102", row.Source)
-	return err == nil && row.Version == summaryVersion && (row.Source == source || date.Year() > row.Year)
+func summarySpans(year, firstYear int) [5]int {
+	return [5]int{1, 3, 5, 10, year - min(year, firstYear) + 1}
+}
+
+func validSummary(report *types.PlayerSummary, id string, year int) bool {
+	spans := summarySpans(year, report.FirstYear)
+	if report.WcaID != id || report.Year != year || report.Meets == nil || len(report.Periods) != len(spans) {
+		return false
+	}
+	for i, p := range report.Periods {
+		if p.Years != spans[i] || p.Career != (i == len(spans)-1) || p.StartYear != year-p.Years+1 ||
+			p.Events == nil || p.Cities == nil || len(p.Events) != p.EventCount || len(p.Cities) != p.CityCount ||
+			p.Trend == nil || p.Peaks == nil || p.Debuts == nil || p.Peers == nil || len(p.Calendar) != 12*p.Years ||
+			p.Gains == nil || p.AverageGains == nil || p.NearPBs == nil || p.Consistency == nil || p.Placements == nil {
+			return false
+		}
+		for _, event := range p.Events {
+			if event.History == nil || event.AverageHistory == nil || (event.Source != nil && event.Source.Scrambles == nil) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, year int) (*types.PlayerSummary, error) {
+	if IsRestrictedPlayer(id) {
+		return nil, gorm.ErrRecordNotFound
+	}
 	snapshot, source := w.ratingDatabase()
 	if snapshot == nil || store == nil {
 		return nil, errors.New("WCA summary database unavailable")
@@ -41,7 +62,9 @@ func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, y
 		return nil, err
 	}
 	var report types.PlayerSummary
-	if summaryFresh(cached, source) && json.Unmarshal(cached.Payload, &report) == nil {
+	cachedDate, dateErr := time.Parse("wca_20060102", cached.Source)
+	fresh := dateErr == nil && (!cachedDate.Before(date) || cachedDate.Year() > year)
+	if fresh && cached.Version == summaryVersion && json.Unmarshal(cached.Payload, &report) == nil && validSummary(&report, id, year) {
 		return &report, nil
 	}
 	db := snapshot.WithContext(ctx)
@@ -94,13 +117,16 @@ func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, y
 	if err = summaryPeers(db, id, report.Meets, report.Periods); err != nil {
 		return nil, err
 	}
+	if cached.Version > summaryVersion || cachedDate.After(date) {
+		return &report, nil
+	}
 	payload, err := json.Marshal(report)
 	if err != nil {
 		return nil, err
 	}
 	row := wca_model.PlayerSummary{WcaID: id, Year: year, Source: source, Version: summaryVersion, Payload: payload}
 	// A request still reading yesterday's database must not replace a newer edition.
-	if cached.Source == "" {
+	if cached.WcaID == "" {
 		err = store.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
 	} else {
 		err = store.Model(&row).Where("source = ? AND version = ?", cached.Source, cached.Version).Updates(&row).Error
@@ -138,11 +164,11 @@ type summaryPB struct {
 func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64) []types.SummaryPeriod {
 	// The career can have the same length as a fixed window. Keep its own
 	// identity, including in the first season and before the player's debut.
-	start := year
+	firstYear := year
 	if len(rounds) > 0 {
-		start = min(year, rounds[0].CompetitionDay/10000)
+		firstYear = rounds[0].CompetitionDay / 10000
 	}
-	spans := [...]int{1, 3, 5, 10, year - start + 1}
+	spans := summarySpans(year, firstYear)
 	periods := make([]types.SummaryPeriod, len(spans))
 	windows := make([]summaryWindow, len(spans))
 	for i, years := range spans {
@@ -410,6 +436,9 @@ func summaryPeers(db *gorm.DB, id string, competitions map[string]types.SummaryC
 		var comp, person string
 		if err = rows.Scan(&comp, &person); err != nil {
 			return err
+		}
+		if IsRestrictedPlayer(person) {
+			continue
 		}
 		shared[person] = append(shared[person], comp)
 	}

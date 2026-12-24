@@ -16,6 +16,7 @@ import (
 	"github.com/guojia99/cubing-pro/src/configs"
 	"github.com/guojia99/cubing-pro/src/internel/database/model/user"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
+	"github.com/guojia99/cubing-pro/src/wca"
 	"golang.org/x/oauth2"
 )
 
@@ -246,7 +247,7 @@ func WcaAuthCallback(svc *svc.Svc) gin.HandlerFunc {
 			exception.ErrInternalServer.ResponseWithError(ctx, "WCA user has no wca_id")
 			return
 		}
-		if wcaUser.WCAID == "2016XUWE02" {
+		if wca.IsRestrictedPlayer(wcaUser.WCAID) {
 			exception.ErrInternalServer.ResponseWithError(ctx, "the ban user")
 			return
 		}

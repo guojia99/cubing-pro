@@ -19,7 +19,7 @@ type BaseWCA interface {
 	ExportToTable(filePath string) error
 
 	// wca查询类
-	SearchPlayers(name string) []types.Person
+	SearchPlayers(ctx context.Context, query string, page, size int) ([]types.Person, int, error)
 	CountryList() []types.Country
 
 	GetPersonInfo(wcaId string) (types.PersonInfo, error)
@@ -102,6 +102,7 @@ type wca struct {
 	cache          *cache.Cache
 	monthlyQueries sync.Map
 	rankCounts     worldRankCountCache
+	playerSearch   playerSearchCache
 }
 
 func (w *wca) SyncStatic() error {

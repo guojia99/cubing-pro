@@ -10,12 +10,17 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/guojia99/cubing-pro/src/internel/crawler/cubing"
 	"github.com/guojia99/cubing-pro/src/internel/svc"
+	"github.com/guojia99/cubing-pro/src/wca"
 	"gorm.io/gorm"
 )
 
 func PlayerSummary(s *svc.Svc) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		id := strings.ToUpper(strings.TrimSpace(c.Param("wcaID")))
+		if wca.IsRestrictedPlayer(id) {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
 		current := time.Now().Year()
 		year, err := strconv.Atoi(c.DefaultQuery("year", strconv.Itoa(current)))
 		if err != nil || year < 1982 || year > current || !cubing.ValidateWcaIDFormat(id) {

@@ -10,8 +10,30 @@ import (
 
 func Players(svc *svc.Svc) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		name := ctx.Param("name")
-		out := svc.Wca.SearchPlayers(name)
+		var paging struct {
+			Page int `form:"page,default=1" binding:"min=1"`
+			Size int `form:"size,default=10" binding:"min=1,max=100"`
+		}
+		_, hasPage := ctx.GetQuery("page")
+		_, hasSize := ctx.GetQuery("size")
+		if (hasPage || hasSize) && ctx.ShouldBindQuery(&paging) != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid page or size"})
+			return
+		}
+		requestCtx := ctx.Request.Context()
+		out, total, err := svc.Wca.SearchPlayers(requestCtx, ctx.Param("name"), paging.Page, paging.Size)
+		if requestCtx.Err() != nil {
+			return
+		}
+		if err != nil {
+			_ = ctx.Error(err)
+			ctx.JSON(http.StatusServiceUnavailable, gin.H{"error": "player search unavailable"})
+			return
+		}
+		if paging.Size > 0 {
+			ctx.JSON(http.StatusOK, gin.H{"data": out, "total": total})
+			return
+		}
 		ctx.JSON(http.StatusOK, out)
 	}
 }

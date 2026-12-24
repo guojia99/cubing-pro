@@ -2,13 +2,16 @@ package wca
 
 import (
 	"context"
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	wca_model "github.com/guojia99/cubing-pro/src/internel/database/model/wca"
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
 	"github.com/guojia99/cubing-pro/src/wca/types"
+	"gorm.io/gorm"
 )
 
 func TestPlayerSummaryWindows(t *testing.T) {
@@ -89,6 +92,16 @@ func TestPlayerSummaryTimeline(t *testing.T) {
 	}
 }
 
+func TestPlayerSummaryHiddenBeforeCache(t *testing.T) {
+	w := &wca{}
+	for _, id := range []string{restrictedPlayerID, " " + strings.ToLower(restrictedPlayerID) + " "} {
+		report, err := w.GetPlayerSummary(context.Background(), nil, id, 2026)
+		if report != nil || !errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Fatal("expected not found before database access")
+		}
+	}
+}
+
 func TestPlayerSummaryArchive(t *testing.T) {
 	db, store := testutil.OpenMySQL(t), testutil.OpenMySQL(t)
 	if err := db.AutoMigrate(&types.Person{}, &types.Competition{}, &types.RoundType{}, &types.Result{}, &types.ResultAttempt{}, &types.Scramble{}); err != nil {
@@ -111,6 +124,8 @@ func TestPlayerSummaryArchive(t *testing.T) {
 			{ID: 6, CompetitionID: "x", PersonID: a, RoundTypeID: "f", EventID: "333"},
 			{ID: 7, CompetitionID: "early", PersonID: a, RoundTypeID: "f", EventID: "444", Best: 4500},
 			{ID: 8, CompetitionID: "early", PersonID: b, RoundTypeID: "f", EventID: "333"},
+			{ID: 9, CompetitionID: "a", PersonID: restrictedPlayerID, RoundTypeID: "f", EventID: "333"},
+			{ID: 10, CompetitionID: "b", PersonID: restrictedPlayerID, RoundTypeID: "f", EventID: "333"},
 		},
 		&[]types.ResultAttempt{
 			{ResultID: 1, AttemptNumber: 2, Value: 1234, CreatedAt: time.Now(), UpdatedAt: time.Now()},
@@ -156,6 +171,9 @@ func TestPlayerSummaryArchive(t *testing.T) {
 		t.Fatalf("missing early results, scrambles or peers: %+v", career)
 	}
 	for _, window := range r.Periods {
+		if window.PeerCount != 1 || len(window.Peers) != 1 || window.Peers[0].WcaID != b || window.NewPeers+window.ReturningPeers != 1 {
+			t.Fatal("unexpected peers or totals")
+		}
 		best := window.Events[0].Source
 		if best == nil || best.ID != "a" || best.Round != "f" || best.Attempt != 2 || !slices.Equal(best.Scrambles, []types.SummaryScramble{
 			{Group: "A", Moves: "U F2"}, {Group: "B", Moves: "R2 F"},
@@ -163,10 +181,55 @@ func TestPlayerSummaryArchive(t *testing.T) {
 			t.Fatalf("first matching attempt and ordinary sets: %+v", best)
 		}
 	}
-	for _, date := range []string{"2026-12-24", "2026-12-25", "2027-01-05", "2027-03-10"} {
-		d, _ := time.Parse(time.DateOnly, date)
-		if got := get(d.Format("wca_20060102")).AsOf; got != min(date, "2027-01-05") {
-			t.Fatalf("source %s: %s", date, got)
+	cache := store.Model(&wca_model.PlayerSummary{}).Where("wca_id = ? AND year = ?", a, 2026).Session(&gorm.Session{})
+	for _, test := range []struct{ source, want string }{
+		{"2026-12-24", "2026-12-24"}, {"2026-12-23", "2026-12-24"},
+		{"2026-12-25", "2026-12-25"}, {"2026-12-24", "2026-12-25"},
+		{"2027-01-05", "2027-01-05"}, {"2027-03-10", "2027-01-05"},
+	} {
+		d, _ := time.Parse(time.DateOnly, test.source)
+		if got := get(d.Format("wca_20060102")).AsOf; got != test.want {
+			t.Errorf("source %s: got %s, want %s", test.source, got, test.want)
+		}
+		var saved wca_model.PlayerSummary
+		want, _ := time.Parse(time.DateOnly, test.want)
+		if err := cache.Take(&saved).Error; err != nil || saved.Source != want.Format("wca_20060102") {
+			t.Errorf("stored source after %s: %s (%v)", test.source, saved.Source, err)
+		}
+	}
+	if err := cache.Update("payload", []byte(`{}`)).Error; err != nil {
+		t.Fatal(err)
+	}
+	if repaired := get("wca_20270310"); repaired.WcaID != a || len(repaired.Periods) != 5 {
+		t.Error("invalid archive was not rebuilt")
+	}
+	if err := cache.Update("version", summaryVersion+1).Error; err != nil {
+		t.Fatal(err)
+	}
+	if got := get("wca_20270311").AsOf; got != "2027-03-11" {
+		t.Errorf("incompatible archive reused: %s", got)
+	}
+	var saved wca_model.PlayerSummary
+	if err := cache.Take(&saved).Error; err != nil || saved.Version != summaryVersion+1 {
+		t.Errorf("newer schema overwritten: %d (%v)", saved.Version, err)
+	}
+}
+
+func TestPlayerSummaryIncompleteLists(t *testing.T) {
+	r := types.PlayerSummary{WcaID: "2020ABCD01", Year: 2026, FirstYear: 2026, Meets: map[string]types.SummaryCompetition{}}
+	rounds := []summaryRound{{CompetitionID: "A", CompetitionDay: 20260201, EventID: "333", Best: 1234}}
+	for field, omit := range map[string]func(*types.SummaryPeriod){
+		"average_history": func(p *types.SummaryPeriod) { p.Events[0].AverageHistory = nil },
+		"scrambles":       func(p *types.SummaryPeriod) { p.Events[0].Source.Scrambles = nil },
+		"average_gains":   func(p *types.SummaryPeriod) { p.AverageGains = nil },
+	} {
+		r.Periods = summaryPeriods(r.Year, rounds, nil)
+		if !validSummary(&r, r.WcaID, r.Year) {
+			t.Fatal("empty lists must be valid")
+		}
+		omit(&r.Periods[0])
+		if validSummary(&r, r.WcaID, r.Year) {
+			t.Errorf("missing %s accepted", field)
 		}
 	}
 }
@@ -195,6 +258,21 @@ func TestPlayerSummaryInsights(t *testing.T) {
 	e := tr.Events[1]
 	if e.EventID != "333" || e.Source.ID != "first" || e.CleanRounds != 1 || !slices.Equal(e.History, []types.SummaryEventPoint{{MeetID: "first", Date: "2025-12-10", Best: 1000}, {MeetID: "next", Date: "2026-01-10", Best: 1000}}) {
 		t.Fatalf("history: %+v", e)
+	}
+}
+
+func TestPlayerSummaryGainOrder(t *testing.T) {
+	rounds := []summaryRound{
+		{CompetitionID: "old", CompetitionDay: 20250101, EventID: "444", Best: 5000, Average: 6000},
+		{CompetitionID: "old", CompetitionDay: 20250101, EventID: "555", Best: 10000, Average: 12000},
+		{CompetitionID: "new", CompetitionDay: 20260101, EventID: "444", Best: 4272, Average: 5126},
+		{CompetitionID: "new", CompetitionDay: 20260101, EventID: "555", Best: 8540, Average: 10248},
+	}
+	p := summaryPeriods(2026, rounds, nil)[0]
+	for _, gains := range [][]types.SummaryGain{p.Gains, p.AverageGains} {
+		if len(gains) != 2 || gains[0].Percent != gains[1].Percent || gains[0].EventID != "555" {
+			t.Errorf("expected larger improvement first before rounding: %+v", gains)
+		}
 	}
 }
 

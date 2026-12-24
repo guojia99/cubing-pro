@@ -526,46 +526,6 @@ func (w *wca) GetPersonResult(wcaId string) ([]types.Result, error) {
 	return out, nil
 }
 
-func (w *wca) GetAllPersons() []types.Person {
-	if data, ok := w.cache.Get("GetAllPersons"); ok {
-		return data.([]types.Person)
-	}
-
-	var out []types.Person
-	if err := w.db.Where("sub_id = 1").Find(&out).Error; err != nil {
-		return nil
-	}
-
-	country := w.GetAllCountry()
-	for idx := 0; idx < len(out); idx++ {
-		out[idx].Iso2 = country[out[idx].CountryID].ISO2
-	}
-	w.cache.Set("GetAllPersons", out, time.Hour)
-	return out
-}
-
-func (w *wca) SearchPlayers(query string) []types.Person {
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return nil
-	}
-
-	allPersons := w.GetAllPersons()
-	if allPersons == nil {
-		return nil
-	}
-
-	wcaQuery := strings.ToUpper(query)
-	nameQuery := strings.ToLower(query)
-	var out []types.Person
-	for _, p := range allPersons {
-		if strings.Contains(p.WcaID, wcaQuery) || strings.Contains(strings.ToLower(p.Name), nameQuery) {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
 func (w *wca) GetGrandSlam() []types.AllEventChampionshipsPodium {
 	var out []types.AllEventChampionshipsPodium
 	w.db.Find(&out)

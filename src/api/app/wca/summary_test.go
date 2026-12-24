@@ -2,10 +2,12 @@ package wca
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +29,25 @@ func (s *summaryStub) GetPlayerSummary(_ context.Context, _ *gorm.DB, id string,
 	s.id, s.year = id, year
 	return &types.PlayerSummary{WcaID: id, Year: year}, s.err
 }
+
+func TestPlayerSummaryHiddenHandler(t *testing.T) {
+	raw, err := base64.StdEncoding.DecodeString("MjAxNlhVV0UwMg==")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := string(raw)
+	stub := &summaryStub{}
+	router := gin.New()
+	router.GET("/:wcaID", PlayerSummary(&svc.Svc{Wca: stub}))
+	for _, path := range []string{id, strings.ToLower(id) + "?year=2020", "%20" + id + "%20?year=invalid"} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/"+path, nil))
+		if rec.Code != http.StatusNotFound || rec.Body.Len() != 0 || stub.id != "" {
+			t.Fatal("expected an empty 404 before loading the summary")
+		}
+	}
+}
+
 func TestPlayerSummaryHandler(t *testing.T) {
 	current := time.Now().Year()
 	for _, test := range []struct {

@@ -203,6 +203,9 @@ CREATE INDEX idx_event_continent_rank ON ranks_average (event_id, continent_rank
 CREATE INDEX idx_event_country_rank ON ranks_single (event_id, country_rank);
 CREATE INDEX idx_event_country_rank ON ranks_average (event_id, country_rank);
 
+-- 按比赛、项目、轮次、是否加试及把次查找公开打乱
+CREATE INDEX idx_summary_scramble ON scrambles (competition_id, event_id, round_type_id, is_extra, scramble_num);
+
 -- 成绩详情表
 CREATE INDEX idx_result_id ON result_attempts (result_id);
 

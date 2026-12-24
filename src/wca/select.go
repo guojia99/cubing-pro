@@ -356,19 +356,27 @@ func (w *wca) getResultAttemptMap(results []types.Result) map[int64][]int64 {
 
 func loadAttemptValues(db *gorm.DB, ids []int64) (map[int64][]int64, error) {
 	values := make(map[int64][]int64, len(ids))
+	err := forEachAttempt(db, ids, func(row types.ResultAttempt) {
+		values[row.ResultID] = append(values[row.ResultID], row.Value)
+	})
+	return values, err
+}
+
+// Keep the published number even when an export skips an attempt.
+func forEachAttempt(db *gorm.DB, ids []int64, visit func(types.ResultAttempt)) error {
 	var loadErr error
 	for batch := range slices.Chunk(ids, 5000) {
 		var rows []types.ResultAttempt
-		if err := db.Select("result_id, value").Where("result_id IN ?", batch).
+		if err := db.Select("result_id, attempt_number, value").Where("result_id IN ?", batch).
 			Order("result_id, attempt_number").Find(&rows).Error; err != nil {
 			loadErr = err
 			continue
 		}
 		for _, row := range rows {
-			values[row.ResultID] = append(values[row.ResultID], row.Value)
+			visit(row)
 		}
 	}
-	return values, loadErr
+	return loadErr
 }
 
 func (w *wca) setResultAttempts(results []types.Result) []types.Result {

@@ -16,6 +16,7 @@ func WcaRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		w.GET("/players/:name", wca.Players(svc))
 
 		w.GET("/player/:wcaID", wca.BaseGetPlayerWithKey(svc, "GetPersonInfo")) // 选手信息
+		w.GET("/player/:wcaID/summary", middleware.RateLimitMiddleware(60, time.Minute), wca.PlayerSummary(svc))
 		w.GET("/player/:wcaID/results", wca.PlayerResults(svc))
 		w.GET("/player/:wcaID/competitions", wca.PlayerCompetitions(svc))
 		w.GET("/player/:wcaID/rank_timers", wca.GetPersonRankTimer(svc))

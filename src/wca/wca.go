@@ -69,6 +69,7 @@ type WCA interface {
 
 	ExtendWCA
 
+	GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, year int) (*types.PlayerSummary, error)
 	GetDiyRankingMembers(ctx context.Context, ids []string) ([]types.Person, error)
 	GetDiyRatingRoster(ctx context.Context, ids []string) ([]types.DiyRatingMember, error)
 	GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]*types.DiyRatingInput, error)

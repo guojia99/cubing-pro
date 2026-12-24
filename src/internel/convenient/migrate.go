@@ -64,6 +64,7 @@ func migrate(db *gorm.DB) {
 	_ = db.AutoMigrate(&system.Image{})    // 系统图片表
 
 	// wca
+	_ = db.AutoMigrate(&wca_model.PlayerSummary{})
 	_ = db.AutoMigrate(&wca_model.WCAResult{}) // wca 信息缓存表
 
 	_ = db.AutoMigrate(&pktimer.PkTimerResult{}) // pk表

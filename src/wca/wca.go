@@ -121,10 +121,6 @@ func (w *wca) SyncStatic() error {
 		return fmt.Errorf("sync failed: %w", err)
 	}
 	w.useDatabase(s.db, s.currentDB)
-	s.db = w.currentDB()
-	if err := s.syncRatings(); err != nil {
-		log.Errorf("WCA rating sync or cleanup failed: %v", err)
-	}
 	return nil
 }
 

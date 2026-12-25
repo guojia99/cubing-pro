@@ -9,7 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -29,41 +29,41 @@ type RatingStatus struct {
 	AvailableEvents []string `json:"available_events"`
 }
 
-type ratingPair struct {
-	WCA     string `json:"wca_db"`
-	Ratings string `json:"rating_db"`
-}
-
 type ratingManifest struct {
 	RatingStatus
-	ratingPair
-	Previous ratingPair `json:"previous"`
+	WCA      string `json:"wca_db"`
+	Previous string `json:"previous_wca_db,omitempty"`
 }
 
 const ratingFile = "ratings.json"
 
-var ratingSchema = regexp.MustCompile(`^wca_rating_[0-9]{8}_[a-z0-9]+_[0-9]+$`)
-
 func readRatings(path string) (ratingManifest, error) {
-	var m ratingManifest
 	data, err := os.ReadFile(filepath.Join(path, ratingFile))
 	if os.IsNotExist(err) {
-		m.Status = "pending"
-		return m, nil
+		return ratingManifest{RatingStatus: RatingStatus{Status: "pending"}}, nil
 	}
 	if err != nil {
-		return m, err
+		return ratingManifest{}, err
 	}
-	if err = json.Unmarshal(data, &m); err != nil {
-		return m, err
+	var file struct {
+		ratingManifest
+		LegacyDB string `json:"rating_db"`
 	}
+	if err = json.Unmarshal(data, &file); err != nil {
+		return ratingManifest{}, err
+	}
+	// A pre-migration pointer names a separate database. The next static sync
+	// builds the tables in the WCA export without touching that database.
+	if file.LegacyDB != "" {
+		return ratingManifest{RatingStatus: RatingStatus{Status: "pending"}}, nil
+	}
+	m := file.ratingManifest
 	if m.Status != "ready" && m.Status != "building" && m.Status != "failed" {
 		return m, errors.New("invalid WCA rating status")
 	}
-	if m.Ratings != "" || m.WCA != "" || m.Status == "ready" {
+	if m.WCA != "" || m.Status == "ready" {
 		day, err := time.Parse("wca_20060102", m.WCA)
-		if err != nil || day.Format(time.DateOnly) != m.AsOf || !ratingSchema.MatchString(m.Ratings) ||
-			!strings.HasPrefix(m.Ratings, "wca_rating_"+day.Format("20060102")+"_") || m.ScoreVersion == "" ||
+		if err != nil || day.Format(time.DateOnly) != m.AsOf || m.ScoreVersion == "" ||
 			m.RowCount < 1 || len(m.AvailableEvents) < 3 {
 			return m, errors.New("invalid WCA rating manifest")
 		}
@@ -90,7 +90,7 @@ func (m ratingManifest) publish(path string) error {
 }
 
 func (m ratingManifest) protects(db string) bool {
-	return db == m.WCA || db == m.Ratings || db == m.Previous.WCA || db == m.Previous.Ratings
+	return db == m.WCA || db == m.Previous
 }
 
 // MySQL locks belong to a connection. Keep it pinned through publication and
@@ -99,57 +99,79 @@ var errRatingBusy = errors.New("rating job already running")
 
 func withRatingLock(db *gorm.DB, name string, wait int, fn func(*gorm.DB) error) error {
 	return db.Connection(func(conn *gorm.DB) error {
-		conn = conn.Session(&gorm.Session{NewDB: true})
-		var ok sql.NullInt64
-		if err := conn.Raw("SELECT GET_LOCK(?, ?)", name, wait).Scan(&ok).Error; err != nil {
-			return err
-		}
-		if !ok.Valid || ok.Int64 != 1 {
-			return errRatingBusy
-		}
-		defer func() {
-			if err := conn.WithContext(context.Background()).Exec("DO RELEASE_LOCK(?)", name).Error; err != nil {
-				log.Printf("rating lock release: %v", err)
-			}
-		}()
-		return fn(conn)
+		return ratingLockOnConn(conn.Session(&gorm.Session{NewDB: true}), name, wait, fn)
 	})
 }
 
-func (s *syncer) syncRatings() error {
-	err := withRatingLock(s.db, "wca_rating_sync", 0, func(conn *gorm.DB) error {
-		m, err := readRatings(s.DbPath)
-		if err != nil {
-			return err
+func ratingLockOnConn(conn *gorm.DB, name string, wait int, fn func(*gorm.DB) error) error {
+	var ok sql.NullInt64
+	if err := conn.Raw("SELECT GET_LOCK(?, ?)", name, wait).Scan(&ok).Error; err != nil {
+		return err
+	}
+	if !ok.Valid || ok.Int64 != 1 {
+		return errRatingBusy
+	}
+	defer func() {
+		if err := conn.WithContext(context.Background()).Exec("DO RELEASE_LOCK(?)", name).Error; err != nil {
+			log.Printf("rating lock release: %v", err)
 		}
+	}()
+	return fn(conn)
+}
+
+func ratingCacheLock(wca string) string { return "rating_cache_" + wca }
+
+const ratingSyncKey = "setStaticRatingRankings"
+
+var staticRatingTables = []string{
+	"static_rating_scores", "static_rating_details", "static_rating_rank_cache", "static_rating_custom",
+	"static_rating_rank_overview", "static_rating_rank_group_total", "static_rating_rank_all_events",
+}
+
+func existingRatingTables(db *gorm.DB) ([]string, error) {
+	var tables []string
+	err := db.Raw(`SELECT table_name FROM information_schema.tables
+ WHERE table_schema=DATABASE() AND table_name IN ?`, staticRatingTables).Scan(&tables).Error
+	return tables, err
+}
+
+// A restored database can have a completion key but lack one of the tables.
+func (s *syncer) ratingSyncComplete() bool {
+	m, err := readRatings(s.DbPath)
+	if err != nil || m.Status != "ready" || m.WCA != s.currentDB || m.ScoreVersion != rating.Version {
+		return false
+	}
+	tables, err := existingRatingTables(s.db)
+	return err == nil && len(tables) == len(staticRatingTables)
+}
+
+func (s *syncer) setStaticRatingRankings() error {
+	return withRatingLock(s.db, "wca_rating_sync", 0, func(conn *gorm.DB) error {
 		day, err := time.Parse("wca_20060102", s.currentDB)
 		if err != nil {
 			return err
 		}
-		// A slower process must not publish a stale export over a newer one.
+		m, err := readRatings(s.DbPath)
+		if err != nil {
+			return err
+		}
 		if m.WCA > s.currentDB {
-			return nil
+			return fmt.Errorf("a newer WCA export %s is already published", m.WCA)
 		}
-		if m.WCA == s.currentDB && m.ScoreVersion == rating.Version && m.Status == "ready" {
-			// A restored manifest can outlive its database. Rebuild missing tables.
-			var tables int
-			if err := conn.Raw(`SELECT COUNT(*) FROM information_schema.tables
- WHERE table_schema=? AND table_name IN ('scores','details','rank_cache','rank_overview','rank_group_total','rank_all_events')`,
-				m.Ratings).Scan(&tables).Error; err != nil {
-				return err
-			}
-			if tables == 6 {
-				return s.clean()
-			}
+		// An invalid completion key must not survive a failed repair.
+		if err := conn.Exec("DELETE FROM static_sync_dones WHERE `key`=?", ratingSyncKey).Error; err != nil {
+			return err
 		}
-		err = s.rebuildRatings(conn, m, day)
-		// Failed builds leave the last successful pair pinned while raw exports rotate.
-		return errors.Join(err, s.clean())
+		return s.rebuildRatings(conn, m, day)
 	})
-	if errors.Is(err, errRatingBusy) {
-		return nil
+}
+
+func dropRatingWorkTables(db *gorm.DB, suffix string) error {
+	var names []string
+	for _, table := range staticRatingTables {
+		names = append(names, table+suffix)
 	}
-	return err
+	return db.Exec("DROP TABLE IF EXISTS " + strings.Join(names, ",")).Error
 }
 
 func (s *syncer) rebuildRatings(conn *gorm.DB, old ratingManifest, day time.Time) (err error) {
@@ -158,44 +180,69 @@ func (s *syncer) rebuildRatings(conn *gorm.DB, old ratingManifest, day time.Time
 	if err = old.publish(s.DbPath); err != nil {
 		return err
 	}
-	schema := fmt.Sprintf("wca_rating_%s_%s_%d", day.Format("20060102"), strings.ReplaceAll(rating.Version, "-", ""), time.Now().UnixNano())
-	created := false
 	defer func() {
 		if err == nil {
 			return
 		}
 		old.Status = "failed"
-		if e := old.publish(s.DbPath); e != nil {
-			log.Printf("rating failure status: %v", e)
-		}
-		if created {
-			if e := conn.Exec("DROP DATABASE `" + schema + "`").Error; e != nil {
-				log.Printf("rating cleanup: %v", e)
-			}
-		}
+		err = errors.Join(err, old.publish(s.DbPath), dropRatingWorkTables(conn, "_new"))
 	}()
-	if err = conn.Exec("CREATE DATABASE `" + schema + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci").Error; err != nil {
+	// Remove staging tables left by an interrupted build, never the live ones.
+	if err = dropRatingWorkTables(conn, "_new"); err != nil {
 		return err
 	}
-	created = true
-	target, err := gorm.Open(mysql.Open(s.DbURL+schema+mysqlOtherSet), &gorm.Config{})
-	if err != nil {
-		return err
-	}
-	defer closeRatingDB(target)
-	n, events, err := buildRatingSnapshot(conn, target, day)
+	n, events, err := buildRatingSnapshot(conn, day)
 	if err != nil {
 		return err
 	}
 	next := ratingManifest{
-		ratingPair: ratingPair{s.currentDB, schema},
-		Previous:   old.ratingPair,
+		WCA: s.currentDB, Previous: old.WCA,
 		RatingStatus: RatingStatus{
 			Status: "ready", AsOf: old.PendingAsOf, ScoreVersion: rating.Version,
-			RowCount: n, AvailableEvents: events, BuiltAt: time.Now().UTC().Format(time.RFC3339),
+			RowCount: n, AvailableEvents: events, BuiltAt: time.Now().UTC().Format(time.RFC3339Nano),
 		},
 	}
-	return next.publish(s.DbPath)
+	if next.WCA == old.WCA {
+		next.Previous = old.Previous
+	}
+	// Only publication needs the custom-cache lock. The old ranking remains readable
+	// while all scores and rankings are being computed.
+	return ratingLockOnConn(conn, ratingCacheLock(s.currentDB), 15, func(db *gorm.DB) error {
+		return next.publishTables(db, s.DbPath)
+	})
+}
+
+// RENAME TABLE switches all rating tables in a single atomic statement.
+// Keep the previous tables until the API's status pointer has been replaced.
+func (m ratingManifest) publishTables(db *gorm.DB, path string) error {
+	existing, err := existingRatingTables(db)
+	if err != nil {
+		return err
+	}
+	if err := dropRatingWorkTables(db, "_old"); err != nil {
+		return err
+	}
+	var promote, revert []string
+	for _, table := range staticRatingTables {
+		if slices.Contains(existing, table) {
+			promote = append(promote, table+" TO "+table+"_old")
+		}
+		promote = append(promote, table+"_new TO "+table)
+		revert = append(revert, table+" TO "+table+"_new")
+		if slices.Contains(existing, table) {
+			revert = append(revert, table+"_old TO "+table)
+		}
+	}
+	if err := db.Exec("RENAME TABLE " + strings.Join(promote, ",")).Error; err != nil {
+		return err
+	}
+	if err := m.publish(path); err != nil {
+		return errors.Join(err, db.Exec("RENAME TABLE "+strings.Join(revert, ",")).Error)
+	}
+	if err := dropRatingWorkTables(db, "_old"); err != nil {
+		log.Printf("rating table cleanup: %v", err)
+	}
+	return nil
 }
 
 func closeRatingDB(db *gorm.DB) {
@@ -215,8 +262,9 @@ type ratingReader struct {
 }
 
 type ratingGeneration struct {
-	ratingPair
-	raw, board *gorm.DB
+	WCA   string
+	db    *gorm.DB
+	owned bool
 }
 
 func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
@@ -224,7 +272,7 @@ func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
 	r.Lock()
 	defer r.Unlock()
 	m, err := readRatings(w.dbPath)
-	// Keep all rating consumers on the same usable pair if the pointer is
+	// Keep all rating consumers on the same WCA export if the pointer is
 	// temporarily unreadable or a new database cannot be opened yet.
 	fallback := func(cause error) (RatingStatus, *ratingGeneration, error) {
 		if r.current == nil {
@@ -237,35 +285,35 @@ func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
 		}
 		return status, r.current, nil
 	}
-	if err != nil || m.Ratings == "" {
+	if err != nil || m.WCA == "" {
 		return fallback(err)
 	}
-	if r.current != nil && r.current.ratingPair == m.ratingPair {
+	if r.current != nil && r.current.WCA == m.WCA {
 		r.lastStatus = m.RatingStatus
 		return m.RatingStatus, r.current, nil
 	}
-	raw, err := gorm.Open(mysql.Open(w.dbURL+m.WCA+mysqlOtherSet), &gorm.Config{})
-	if err != nil {
-		return fallback(err)
+	db, name := w.rawDatabase()
+	owned := db == nil || name != m.WCA
+	if owned {
+		// The API may still be on yesterday's database, or serving yesterday's
+		// ratings while a new export is building. Only open that WCA database.
+		db, err = gorm.Open(mysql.Open(w.dbURL+m.WCA+mysqlOtherSet), &gorm.Config{})
+		if err != nil {
+			return fallback(err)
+		}
 	}
-	board, err := gorm.Open(mysql.Open(w.dbURL+m.Ratings+mysqlOtherSet), &gorm.Config{})
-	if err != nil {
-		closeRatingDB(raw)
-		return fallback(err)
-	}
-	if r.previous != nil {
-		closeRatingDB(r.previous.raw)
-		closeRatingDB(r.previous.board)
+	if r.previous != nil && r.previous.owned {
+		closeRatingDB(r.previous.db)
 	}
 	r.lastStatus = m.RatingStatus
-	r.previous, r.current = r.current, &ratingGeneration{m.ratingPair, raw, board}
+	r.previous, r.current = r.current, &ratingGeneration{WCA: m.WCA, db: db, owned: owned}
 	return m.RatingStatus, r.current, nil
 }
 
 func (w *wca) ratingDatabase() (*gorm.DB, string) {
 	_, g, _ := w.readGeneration()
 	if g != nil {
-		return g.raw, g.WCA
+		return g.db, g.WCA
 	}
 	return w.rawDatabase()
 }

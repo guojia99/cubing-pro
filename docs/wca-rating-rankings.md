@@ -36,10 +36,37 @@ GET /v3/cube-api/wca/ranks/ratings/status
 
 ## 同步与维护
 
-1. 使用已有的自动同步或 `sync_wca` 命令。同步进程先发布 `wca.txt`，随后在 MySQL 命名锁 `wca_rating_sync` 下检查评分表。导出日期、算法版本相同且六张固定表齐全的成功快照会直接复用。失败或中断后下次同步会重试。评分异常记录在日志中，普通 WCA 同步仍可成功。
-2. 构建进程在独立库 `wca_rating_YYYYMMDD_ratingv1_<时间戳>` 中预载项目统计、比赛日期及锦标赛信息，一个工作线程按 WCA ID 每批处理 512 人。每批读单次、平均与历史成绩，按轮次读取有序尝试，批量写入 `scores` 和压缩的 `details`。MySQL 8 的 `RANK()` 生成三张总榜的世界和国家或地区名次。
-3. 新库完成后原子替换与 `wca.txt` 同目录的 `ratings.json`。同步进程和 API 进程必须共享这个目录及同一台 MySQL。清理时保留当前和上一次成功的评分快照以及各自对应的 WCA 库。构建失败不会把未完成的库交给读者。诊断时先查 `/status` 和同步日志，再核对 `ratings.json` 中的库名。
-4. 自选榜按快照、项目集合、范围和国家或地区缓存。每个快照最多 8 张自选排名表，访问时清理 24 小时未使用的表，满额后替换最久未使用的一张。自选查询通过该快照的命名锁串行读写，标准榜不等待这把锁。请给同步账号建库和清理权限，给 API 账号原始库读取权限及评分库查询、写入、建表、修改表、建索引和删表权限。
+### 计算时机
+
+启动服务时加 `-w` / `--sync-wca` 可启用自动同步，默认关闭。服务启动时和之后每隔一小时检查一次，只有上海时间 01:00 至 08:59 执行同步。也可由外部任务调用 `sync_wca`，不受此时间窗口限制。两种方式都执行 `SyncStatic()`，只需一个同步实例。WCA 原始数据导入并更新 `wca.txt` 后，[`syncStatics()`](../src/wca/sync_static.go) 通过 `syncFns` 调用 `setStaticRatingRankings`。该任务只依赖原始表，与历史排名、领奖台等静态任务的执行顺序无关。
+
+每次同步都会检查 `static_sync_dones`。即便当天的导出已导入，也会补做未完成的静态任务。只有评分任务成功发布后才记录 `setStaticRatingRankings`。已完成的评分任务还会校验导出日、`rating.Version`、发布状态和七张表是否齐全。缺表、算法更新、失败或中断会在下次同步重建。评分异常写入日志，其他静态任务继续执行。
+
+### 表和权限
+
+同步任务直接在对应的 `wca_YYYYMMDD` 库建表。每批读取 512 人的单次、平均和历史成绩，按把次还原每轮尝试。MySQL 8 的 `RANK()` 预先计算三个标准榜的世界和国家或地区名次。
+
+| 表名 | 用途 |
+| --- | --- |
+| `static_rating_scores` | 选手信息、三项总分及单项原始分 |
+| `static_rating_details` | 压缩的雷达图分项明细 |
+| `static_rating_rank_overview` | 综合能力排名 |
+| `static_rating_rank_group_total` | 项目分组排名 |
+| `static_rating_rank_all_events` | 全项目排名 |
+| `static_rating_rank_cache` | 自选组合、排名范围、缓存位置和最近访问时间 |
+| `static_rating_custom` | 按缓存位置保存自选名次和分数 |
+
+自选项目第一次查询从 `static_rating_scores` 取分，计算排名，在同一事务中写入两张缓存表。最多保留 8 个组合，访问时清理超过 24 小时未使用的组合，满额后替换最久未使用的组合。自选查询按导出库加 MySQL 命名锁，标准榜直接读表。
+
+同步账号沿用 WCA 导入和清理权限，需要能在 WCA 库中建表、改表、建索引、重命名和删表。排行榜 API 需要读取 WCA 数据和评分表，并在 `static_rating_rank_cache` 上执行 `INSERT`、`UPDATE`、`DELETE`，在 `static_rating_custom` 上执行 `INSERT`、`DELETE`。所有建表操作均由同步任务完成。
+
+### 发布和恢复
+
+同步进程和 API 进程共享 `wca.txt`、`ratings.json` 所在目录及同一 MySQL 实例。`ratings.json` 只记录已发布的 WCA 库名、前一次成功的库名及状态信息。清理旧数据时保留这两个日期的 WCA 库。
+
+构建进程持有 `wca_rating_sync` 锁，在同一 WCA 库内写入 `_new` 表。完成后短暂取得自选缓存锁，通过一条 `RENAME TABLE` 切换七张表，再原子替换 `ratings.json`。同日重建也会清空自选缓存。状态文件发布失败时尝试将旧表改回原名。构建中和计算失败时继续使用已发布的排名。首次发布前可用 `/status` 查看进度。
+
+从独立评分库版本升级时，旧的 `rating_db` 指针会被视为待初始化。升级后执行一次 `sync_wca` 或等待下一次自动同步，确认 `/status` 返回 `ready`、日期正确并且 `static_sync_dones` 包含 `setStaticRatingRankings`。首次同库构建完成前排行榜会返回 503。同步任务不会删除旧版单独创建的评分库。
 
 改动评分规则时同步修改 `rating.Version`、前端算法和双方的 `rating-v1.json` 对照样本，样本文件名跟随版本。日期锚定导出日，避免仅因查询时间不同导致活跃度或进步分变化。
 
@@ -51,4 +78,6 @@ GET /v3/cube-api/wca/ranks/ratings/status
 go test -mod=mod -race -count=1 ./src/wca/... ./src/api/app/wca ./src/api/app/statistics -run 'Test(Rating|DiyRating|DiyRanking)'
 ```
 
-2026-12-24 的 WCA 导出包含 719 万轮、3319 万次尝试。一次本地全量构建处理了 306,751 人，其中 305,378 人有综合排名。MySQL 8.0.33 使用 2 GiB 缓冲池，该次构建耗时 7 分 24 秒，Go 进程峰值常驻内存约 56.5 MiB，未计 MySQL。单版固定表和索引约 372 MiB。磁盘还需容纳保留版本、构建中的新库、临时排序及自选缓存。这些数字用于估算容量，实际耗时取决于数据库负载和磁盘性能。
+使用 2026-12-24 的 WCA 导出在 MySQL 8.0.33（缓冲池 2 GiB）上验证。样本包含 7,194,053 轮成绩和 33,185,145 次尝试。其他静态任务已完成，单次评分任务处理了 306,751 人，其中 305,378 人有综合排名。全量构建耗时 6 分 44 秒，同日再次检查耗时约 14 毫秒。
+
+该次构建的评分表和索引约占 372 MiB，另缓存一个全球自选组合约增加 29 MiB。预留磁盘时还应计入保留的 WCA 库、重建期间的新旧两套表、临时排序和其他自选缓存。实际耗时和用量取决于数据规模、数据库负载和磁盘性能。

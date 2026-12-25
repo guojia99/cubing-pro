@@ -95,10 +95,10 @@ func queryRatingRankings(ctx context.Context, g *ratingGeneration, status Rating
 	if err := q.normalize(status.AvailableEvents); err != nil {
 		return nil, err
 	}
-	db := g.board.WithContext(ctx)
+	db := g.db.WithContext(ctx)
 	if q.Country != "" {
 		var country string
-		if err := g.raw.WithContext(ctx).Raw("SELECT id FROM countries WHERE id=? OR iso2=? ORDER BY id=? DESC LIMIT 1", q.Country, q.Country, q.Country).Scan(&country).Error; err != nil {
+		if err := db.Raw("SELECT id FROM countries WHERE id=? OR iso2=? ORDER BY id=? DESC LIMIT 1", q.Country, q.Country, q.Country).Scan(&country).Error; err != nil {
 			return nil, err
 		}
 		if country == "" {
@@ -108,25 +108,30 @@ func queryRatingRankings(ctx context.Context, g *ratingGeneration, status Rating
 	}
 	page := &RatingPage{RatingQuery: q, RatingStatus: status, Data: []RatingRow{}}
 	if q.View != "allEvents" || len(q.Events) == len(status.AvailableEvents) {
-		return page, page.load(db, "rank_"+ratingViews[q.View], false)
+		return page, page.load(db, 0)
 	}
 	// Hold the same lock through the short page read so another instance cannot
 	// reclaim this slot mid-query. Standard rankings never take this lock.
-	err := withRatingLock(db, "rating_cache_"+g.Ratings, 15, func(conn *gorm.DB) error {
-		table, err := q.customTable(conn)
+	err := withRatingLock(db, ratingCacheLock(g.WCA), 15, func(conn *gorm.DB) error {
+		var slot int
+		err := conn.Transaction(func(tx *gorm.DB) error {
+			var err error
+			slot, err = q.customSlot(tx)
+			return err
+		})
 		if err != nil {
 			return err
 		}
-		return page.load(conn, table, true)
+		return page.load(conn, slot)
 	})
 	return page, err
 }
 
 const ratingCacheSlots = 8
 
-// The database itself scopes the cache to one export and algorithm version.
-// Bind all user data. Identifiers come exclusively from Events and slot numbers.
-func (q RatingQuery) customTable(db *gorm.DB) (string, error) {
+// The sync job creates both cache tables. Replace a slot and its metadata in
+// one transaction so an interrupted request cannot publish an incomplete rank.
+func (q RatingQuery) customSlot(db *gorm.DB) (int, error) {
 	var mask int
 	var columns []string
 	for i, event := range rating.Events {
@@ -141,18 +146,18 @@ func (q RatingQuery) customTable(db *gorm.DB) (string, error) {
 		Selection string
 		Expired   bool
 	}
-	if err := db.Raw(`SELECT slot,selection,touched < UTC_TIMESTAMP(6) - INTERVAL 1 DAY AS expired FROM rank_cache ORDER BY touched,slot`).Scan(&slots).Error; err != nil {
-		return "", err
+	if err := db.Raw(`SELECT slot,selection,touched < UTC_TIMESTAMP(6) - INTERVAL 1 DAY AS expired FROM static_rating_rank_cache ORDER BY touched,slot`).Scan(&slots).Error; err != nil {
+		return 0, err
 	}
 	var used [ratingCacheSlots + 1]bool
 	hit := 0
 	for _, s := range slots {
 		if s.Slot < 1 || s.Slot > ratingCacheSlots {
-			return "", errors.New("invalid rating cache slot")
+			return 0, errors.New("invalid rating cache slot")
 		}
 		if s.Expired {
 			if err := clearRatingSlot(db, s.Slot); err != nil {
-				return "", err
+				return 0, err
 			}
 			continue
 		}
@@ -162,7 +167,7 @@ func (q RatingQuery) customTable(db *gorm.DB) (string, error) {
 		}
 	}
 	if hit > 0 {
-		return fmt.Sprintf("custom_%d", hit), db.Exec("UPDATE rank_cache SET touched=UTC_TIMESTAMP(6) WHERE slot=?", hit).Error
+		return hit, db.Exec("UPDATE static_rating_rank_cache SET touched=UTC_TIMESTAMP(6) WHERE slot=?", hit).Error
 	}
 	slot := 1
 	for slot <= ratingCacheSlots && used[slot] {
@@ -170,37 +175,51 @@ func (q RatingQuery) customTable(db *gorm.DB) (string, error) {
 	}
 	if slot > ratingCacheSlots {
 		slot = slots[0].Slot
+		if err := clearRatingSlot(db, slot); err != nil {
+			return 0, err
+		}
 	}
-	if err := clearRatingSlot(db, slot); err != nil {
-		return "", err
-	}
-	table := fmt.Sprintf("custom_%d", slot)
+	// Only fixed event column names enter the expression. Scope is applied
+	// before ranking, unlike the name filter used for the final page.
 	expr := fmt.Sprintf("(%s)/%d", strings.Join(columns, "+"), len(columns))
-	if err := buildRatingTable(db, table, expr, q.Country, true); err != nil {
-		return "", err
+	filter := ""
+	args := []any{slot}
+	if q.Country != "" {
+		filter = " WHERE country_id=?"
+		args = append(args, q.Country)
 	}
-	return table, db.Exec("INSERT INTO rank_cache VALUES (?,?,UTC_TIMESTAMP(6))", slot, key).Error
+	if err := db.Exec(`INSERT INTO static_rating_custom (slot,wca_id,points,world_rank)
+ SELECT ?,wca_id,points,IF(points>0,RANK() OVER (ORDER BY points DESC),0)
+ FROM (SELECT wca_id,`+expr+` AS points FROM static_rating_scores`+filter+`) AS totals`, args...).Error; err != nil {
+		return 0, err
+	}
+	return slot, db.Exec("INSERT INTO static_rating_rank_cache VALUES (?,?,UTC_TIMESTAMP(6))", slot, key).Error
 }
 
 func clearRatingSlot(db *gorm.DB, slot int) error {
-	if err := db.Exec("DELETE FROM rank_cache WHERE slot=?", slot).Error; err != nil {
+	if err := db.Exec("DELETE FROM static_rating_custom WHERE slot=?", slot).Error; err != nil {
 		return err
 	}
-	return db.Exec(fmt.Sprintf("DROP TABLE IF EXISTS custom_%d", slot)).Error
+	return db.Exec("DELETE FROM static_rating_rank_cache WHERE slot=?", slot).Error
 }
 
 var ratingID = regexp.MustCompile(`^[0-9]{4}[A-Za-z]{4}[0-9]{2}$`)
 
-func (p *RatingPage) load(db *gorm.DB, table string, custom bool) error {
+func (p *RatingPage) load(db *gorm.DB, slot int) error {
 	column := "r.world_rank"
-	from := " FROM " + table + " r"
+	table := "static_rating_rank_" + ratingViews[p.View]
 	var filters []string
 	var params []any
-	if !custom && p.Scope == "country" {
+	if slot > 0 {
+		table = "static_rating_custom"
+		filters = append(filters, "r.slot=?")
+		params = append(params, slot)
+	} else if p.Scope == "country" {
 		column = "r.national_rank"
 		filters = append(filters, "r.country_id=?")
 		params = append(params, p.Country)
 	}
+	from := " FROM " + table + " r"
 	order := column + ",r.wca_id"
 	if ratingID.MatchString(p.Search) {
 		filters = append(filters, "r.wca_id=?")
@@ -208,7 +227,7 @@ func (p *RatingPage) load(db *gorm.DB, table string, custom bool) error {
 	} else if p.Search != "" {
 		// LOCATE treats percent signs and underscores literally. Filter the published
 		// ranks, never the set of people entering the rank window.
-		from += " JOIN scores s ON s.wca_id=r.wca_id"
+		from += " JOIN static_rating_scores s ON s.wca_id=r.wca_id"
 		filters = append(filters, "(LOCATE(?,s.name)>0 OR LOCATE(?,s.wca_id)>0)")
 		params = append(params, p.Search, p.Search)
 		order = "(" + column + "=0)," + order
@@ -225,7 +244,7 @@ func (p *RatingPage) load(db *gorm.DB, table string, custom bool) error {
 	// Sort only keys. Fetch the compressed breakdown for the requested page once.
 	sql := `SELECT page.position,page.points,s.wca_id,s.name,s.country_id,s.iso2,d.breakdown FROM
  (SELECT r.wca_id,r.points,` + column + ` AS position` + from + ` ORDER BY ` + order + ` LIMIT ? OFFSET ?) page
- JOIN scores s ON s.wca_id=page.wca_id JOIN details d ON d.wca_id=page.wca_id
+ JOIN static_rating_scores s ON s.wca_id=page.wca_id JOIN static_rating_details d ON d.wca_id=page.wca_id
  ORDER BY (page.position=0),page.position,s.wca_id`
 	rows, err := db.Raw(sql, append(params, p.Size, (p.Page-1)*p.Size)...).Rows()
 	if err != nil {
@@ -250,7 +269,7 @@ func (p *RatingPage) load(db *gorm.DB, table string, custom bool) error {
 		r.Score = rating.Score(r.Points)
 		r.Grade = rating.Grade(r.Points)
 		r.DisplayPoints = rating.Display(r.Points)
-		if custom {
+		if slot > 0 {
 			r.Breakdown.Events = slices.DeleteFunc(r.Breakdown.Events, func(a rating.Axis) bool { return !slices.Contains(p.Events, a.Key) })
 		}
 		p.Data = append(p.Data, r)

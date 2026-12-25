@@ -78,7 +78,7 @@ Makefile 的 `CONFIG ?= ./local/server_local_dev.yaml` 保留旧默认值，应�
 
 ZIP、解压目录和 `wca_YYYYMMDD` 库名统一使用 WCA 导出的 UTC 日期。每个导出日成功导入一次，同一天再次检查时沿用原数据库连接和排名缓存。也可以由外部任务每日执行 `sync_wca`，API 实例通过共享的 `wca.txt` 和 `ratings.json` 加载对应数据。两种同步方式选其一。
 
-同步完成后自动构建[个人评分排行榜](wca-rating-rankings.md)。使用 MySQL 8，API 账号需要在评分库内维护自选排名缓存，具体权限和容量估算见排行榜文档。
+WCA 静态统计任务 `setStaticRatingRankings` 在当前 `wca_YYYYMMDD` 库内建立 `static_rating_*` 表，计算[个人评分排行榜](wca-rating-rankings.md)。已有数据的库也会在下次同步时补建。API 读取排名，自选项目查询只需额外写入两张缓存表。具体权限和容量估算见排行榜文档。
 
 数据库切换后，首次查询选手或 DIY 评分时，后端从新库计算并缓存成绩阶梯。`rating_targets.as_of` 来自所查询的库名，表示本次响应所用的数据日期。若同步尚未完成，页面仍显示之前的日期和门槛。
 

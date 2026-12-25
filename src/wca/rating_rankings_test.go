@@ -8,11 +8,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
 	"github.com/guojia99/cubing-pro/src/wca/rating"
-	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -45,8 +43,8 @@ func TestRatingManifest(t *testing.T) {
 		t.Fatal(m, err)
 	}
 	m = ratingManifest{
-		ratingPair:   ratingPair{"wca_20261223", "wca_rating_20261223_ratingv1_123"},
-		Previous:     ratingPair{"wca_20261222", "wca_rating_20261222_ratingv1_122"},
+		WCA:          "wca_20261223",
+		Previous:     "wca_20261222",
 		RatingStatus: RatingStatus{Status: "ready", AsOf: "2026-12-23", AvailableEvents: rating.Events, ScoreVersion: rating.Version, RowCount: 3},
 	}
 	for _, status := range []string{"ready", "building", "failed"} {
@@ -58,14 +56,14 @@ func TestRatingManifest(t *testing.T) {
 			t.Fatal(err)
 		}
 		read, err := readRatings(dir)
-		if err != nil || read.ratingPair != m.ratingPair || read.Status != status || read.PendingAsOf != m.PendingAsOf ||
-			!read.protects(m.Previous.WCA) || !read.protects(m.Previous.Ratings) || read.protects("wca_20210101") {
+		if err != nil || read.WCA != m.WCA || read.Status != status || read.PendingAsOf != m.PendingAsOf ||
+			!read.protects(m.Previous) || !read.protects(m.WCA) || read.protects("wca_20210101") {
 			t.Fatal(read, err)
 		}
 	}
-	// Warm readers retain the pair even if the manifest is temporarily damaged.
+	// Warm readers retain the published WCA database even if the manifest is temporarily damaged.
 	w := &wca{dbPath: dir}
-	w.ratings.current = &ratingGeneration{ratingPair: m.ratingPair}
+	w.ratings.current = &ratingGeneration{WCA: m.WCA}
 	if _, err := w.RatingStatus(); err != nil {
 		t.Fatal(err)
 	}
@@ -107,20 +105,49 @@ func ratingSource(t *testing.T) *gorm.DB {
 	return raw
 }
 
-func TestRatingRankingsMySQL(t *testing.T) {
-	raw, target := ratingSource(t), testutil.OpenMySQL(t)
-	var n int
-	var events []string
-	err := withRatingLock(raw, "rating_test_build", 0, func(conn *gorm.DB) error {
-		var err error
-		n, events, err = buildRatingSnapshot(conn, target, time.Now())
-		return err
-	})
-	if err != nil || n != 4 || len(events) != 17 {
-		t.Fatal(n, events, err)
+// Exercise the actual static task registry, with unrelated tasks already done.
+func ratingSyncer(t *testing.T, dir, name string) *syncer {
+	t.Helper()
+	db := ratingSource(t)
+	if err := db.AutoMigrate(&staticSyncDone{}); err != nil {
+		t.Fatal(err)
 	}
-	g := &ratingGeneration{raw: raw, board: target}
-	status := RatingStatus{Status: "failed", AsOf: "2026-12-24", PendingAsOf: "2026-12-25", AvailableEvents: events}
+	for _, key := range []string{
+		"setStaticPersonRankWithTimer", "setStaticSuccessRateResult", "setStaticAllEventAvg",
+		"setStaticAllEventChampionshipsPodium", "setStaticRankWithPersonStartYear", "setStaticPersonPodium",
+	} {
+		if err := db.Create(&staticSyncDone{Key: key}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	return &syncer{db: db, DbPath: dir, currentDB: name}
+}
+
+func runRatingSync(t *testing.T, s *syncer, wantStatus string) ratingManifest {
+	t.Helper()
+	if err := s.syncStatics(); err != nil {
+		t.Fatal(err)
+	}
+	m, err := readRatings(s.DbPath)
+	if err != nil || m.Status != wantStatus {
+		t.Fatalf("expected %s, got %+v, %v", wantStatus, m, err)
+	}
+	var done bool
+	if err := s.db.Raw("SELECT EXISTS(SELECT 1 FROM static_sync_dones WHERE `key`=?)", ratingSyncKey).Scan(&done).Error; err != nil || done != (wantStatus == "ready") {
+		t.Fatalf("unexpected completion key: %t, %v", done, err)
+	}
+	return m
+}
+
+func TestRatingRankingsMySQL(t *testing.T) {
+	s := ratingSyncer(t, t.TempDir(), "wca_20261224")
+	m := runRatingSync(t, s, "ready")
+	events := m.AvailableEvents
+	if m.RowCount != 4 || len(events) != 17 {
+		t.Fatal(m)
+	}
+	g := &ratingGeneration{db: s.db, WCA: s.currentDB}
+	status := m.RatingStatus
 	get := func(q RatingQuery) *RatingPage {
 		t.Helper()
 		p, err := queryRatingRankings(context.Background(), g, status, q)
@@ -131,7 +158,7 @@ func TestRatingRankingsMySQL(t *testing.T) {
 	}
 	q := RatingQuery{View: "allEvents", Scope: "world", Page: 1, Size: 24}
 	p := get(q)
-	if p.Total != 3 || len(p.Data) != 3 || p.Data[0].ID != "2000TEST01" || p.Data[1].Rank != 1 || p.Data[2].Rank != 3 || p.Status != "failed" {
+	if p.Total != 3 || len(p.Data) != 3 || p.Data[0].ID != "2000TEST01" || p.Data[1].Rank != 1 || p.Data[2].Rank != 3 || p.Status != "ready" {
 		t.Fatalf("incorrect ranks: %+v", p)
 	}
 	q.Search = "_%"
@@ -170,7 +197,7 @@ func TestRatingRankingsMySQL(t *testing.T) {
 	q.Events = events
 	get(q)
 	var count int
-	target.Raw("SELECT COUNT(*) FROM rank_cache").Scan(&count)
+	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
 	if count != 2 {
 		t.Fatalf("custom cache slots %d", count)
 	}
@@ -178,60 +205,116 @@ func TestRatingRankingsMySQL(t *testing.T) {
 		q.Events = []string{"333", "222", e}
 		get(q)
 	}
-	target.Raw("SELECT COUNT(*) FROM rank_cache").Scan(&count)
+	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
 	if count != ratingCacheSlots {
 		t.Fatal(count)
 	}
-	target.Exec("UPDATE rank_cache SET touched=UTC_TIMESTAMP()-INTERVAL 25 HOUR")
+	s.db.Exec("UPDATE static_rating_rank_cache SET touched=UTC_TIMESTAMP()-INTERVAL 25 HOUR")
 	get(q)
-	target.Raw("SELECT COUNT(*) FROM rank_cache").Scan(&count)
+	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
 	if count != 1 {
 		t.Fatal(count)
 	}
 }
 
-func TestRatingRebuildRetryMySQL(t *testing.T) {
-	source := ratingSource(t)
-	dialect := source.Dialector.(*mysql.Dialector)
-	prefix, _, found := strings.Cut(dialect.DSN, "/"+dialect.DSNConfig.DBName)
-	if !found {
-		t.Fatal("missing test database name")
-	}
-	s := syncer{DbPath: t.TempDir(), DbURL: prefix + "/"}
-	// Use only the isolated source, a private manifest and the schemas created
-	// by this test. Never run the server-wide retention job on a test server.
-	build := func(conn *gorm.DB, old ratingManifest, day int, wantSuccess bool) ratingManifest {
-		t.Helper()
-		date := time.Date(2026, 12, day, 0, 0, 0, 0, time.UTC)
-		s.currentDB = date.Format("wca_20060102")
-		err := s.rebuildRatings(conn, old, date)
-		if (err == nil) != wantSuccess {
-			t.Fatalf("build success = %t, error %v", wantSuccess, err)
-		}
-		m, err := readRatings(s.DbPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if wantSuccess && m.Ratings != old.Ratings {
-			t.Cleanup(func() {
-				if err := source.Exec("DROP DATABASE `" + m.Ratings + "`").Error; err != nil {
-					t.Error(err)
-				}
-			})
-		}
-		return m
-	}
-	first := build(source, ratingManifest{}, 23, true)
-	board, err := gorm.Open(mysql.Open(s.DbURL+first.Ratings+mysqlOtherSet), &gorm.Config{})
-	if err != nil {
+func TestRatingStaticSyncMySQL(t *testing.T) {
+	s := ratingSyncer(t, t.TempDir(), "wca_20261224")
+	// Upgrade an existing export which still has the old separate-database pointer.
+	legacy := `{"status":"ready","wca_db":"wca_20261224","rating_db":"wca_rating_20261224_ratingv1_123","previous":{}}`
+	if err := os.WriteFile(filepath.Join(s.DbPath, ratingFile), []byte(legacy), 0644); err != nil {
 		t.Fatal(err)
 	}
-	defer closeRatingDB(board)
-	w := &wca{dbPath: s.DbPath}
-	w.ratings.current = &ratingGeneration{ratingPair: first.ratingPair, raw: source, board: board}
-	// The next export has no WCA tables yet. It must not replace the first one.
-	failed := build(testutil.OpenMySQL(t), first, 24, false)
-	if failed.Status != "failed" || failed.PendingAsOf != "2026-12-24" || failed.ratingPair != first.ratingPair {
+	if m, err := readRatings(s.DbPath); err != nil || m.Status != "pending" || m.WCA != "" {
+		t.Fatal(m, err)
+	}
+	exec := func(stmt string) {
+		t.Helper()
+		if err := s.db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A second worker must not record success while the first holds the lock.
+	if err := withRatingLock(s.db, "wca_rating_sync", 0, func(*gorm.DB) error {
+		runRatingSync(t, s, "pending")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a worker interrupted while creating staging tables.
+	exec("CREATE TABLE static_rating_scores_new (id INT)")
+	first := runRatingSync(t, s, "ready")
+	if !s.ratingSyncComplete() || first.WCA != s.currentDB || first.ScoreVersion != rating.Version {
+		t.Fatal(first)
+	}
+	if next := runRatingSync(t, s, "ready"); next.BuiltAt != first.BuiltAt {
+		t.Fatal("same export rebuilt")
+	}
+	w := &wca{dbPath: s.DbPath, db: s.db, dbName: s.currentDB}
+	q := RatingQuery{View: "allEvents", Events: []string{"333", "222", "444"}, Scope: "world", Page: 1, Size: 24}
+	query := func(status string) {
+		t.Helper()
+		p, err := w.GetRatingRankings(context.Background(), q)
+		if err != nil || p.Status != status || p.Total != 3 || p.Data[0].ID != "2000TEST01" {
+			t.Fatalf("unexpected custom ranking: %+v %v", p, err)
+		}
+	}
+	query("ready")
+	// If the manifest cannot be published after RENAME, restore the old tables
+	// including their custom cache. The next build removes the staging tables.
+	for _, table := range staticRatingTables {
+		exec("CREATE TABLE " + table + "_new LIKE " + table)
+	}
+	if err := first.publishTables(s.db, filepath.Join(s.DbPath, "missing")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected publication to fail on the missing directory: %v", err)
+	}
+	var cached int
+	if err := s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&cached).Error; err != nil || cached != 1 {
+		t.Fatalf("custom cache not restored: %d %v", cached, err)
+	}
+	query("ready")
+	// Change the version and fail after CREATE TABLE. Published data and the
+	// matching custom cache must remain readable until the rebuild succeeds.
+	first.ScoreVersion = "older-algorithm"
+	if err := first.publish(s.DbPath); err != nil {
+		t.Fatal(err)
+	}
+	exec("RENAME TABLE result_attempts TO missing_attempts")
+	failed := runRatingSync(t, s, "failed")
+	if failed.WCA != first.WCA || failed.BuiltAt != first.BuiltAt || failed.PendingAsOf != first.AsOf {
+		t.Fatal(failed)
+	}
+	query("failed")
+	exec("RENAME TABLE missing_attempts TO result_attempts")
+	retry := runRatingSync(t, s, "ready")
+	if retry.BuiltAt == first.BuiltAt || retry.ScoreVersion != rating.Version || retry.Previous != "" {
+		t.Fatal(retry)
+	}
+	var n int
+	if err := s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("custom cache was not invalidated: %d %v", n, err)
+	}
+	query("ready")
+	exec("DROP TABLE static_rating_rank_group_total")
+	if repaired := runRatingSync(t, s, "ready"); repaired.BuiltAt == retry.BuiltAt || !s.ratingSyncComplete() {
+		t.Fatal("missing table not repaired")
+	}
+	if err := s.db.Raw(`SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
+ AND table_name REGEXP '^static_rating_.*_(old|new)$'`).Scan(&n).Error; err != nil || n != 0 {
+		t.Fatalf("unreleased build tables: %d %v", n, err)
+	}
+}
+
+func TestRatingRebuildRetryMySQL(t *testing.T) {
+	dir := t.TempDir()
+	previous := ratingSyncer(t, dir, "wca_20261223")
+	first := runRatingSync(t, previous, "ready")
+	w := &wca{dbPath: dir, db: previous.db, dbName: first.WCA}
+	current := ratingSyncer(t, dir, "wca_20261224")
+	if err := current.db.Exec("RENAME TABLE ranks_single TO missing_ranks").Error; err != nil {
+		t.Fatal(err)
+	}
+	failed := runRatingSync(t, current, "failed")
+	if failed.PendingAsOf != "2026-12-24" || failed.WCA != first.WCA {
 		t.Fatalf("failed publication: %+v", failed)
 	}
 	q := RatingQuery{View: "overview", Scope: "world", Page: 1, Size: 24}
@@ -239,11 +322,18 @@ func TestRatingRebuildRetryMySQL(t *testing.T) {
 	if err != nil || page.Total != 3 || page.Status != "failed" || page.AsOf != "2026-12-23" {
 		t.Fatalf("fallback read: %+v %v", page, err)
 	}
-	if db, day := w.ratingDatabase(); db != source || day != first.WCA {
+	if db, day := w.ratingDatabase(); db != previous.db || day != first.WCA {
 		t.Fatal("player data advanced ahead of the ratings")
 	}
-	next := build(source, failed, 24, true)
-	if next.Status != "ready" || next.AsOf != "2026-12-24" || next.PendingAsOf != "" || next.Previous != first.ratingPair || next.Ratings == first.Ratings {
+	if err := current.db.Exec("RENAME TABLE missing_ranks TO ranks_single").Error; err != nil {
+		t.Fatal(err)
+	}
+	next := runRatingSync(t, current, "ready")
+	if next.AsOf != "2026-12-24" || next.PendingAsOf != "" || next.Previous != first.WCA || next.WCA != current.currentDB {
 		t.Fatalf("retry: %+v", next)
+	}
+	w.db, w.dbName = current.db, current.currentDB
+	if db, day := w.ratingDatabase(); db != current.db || day != next.WCA {
+		t.Fatal("ratings did not follow the new WCA database")
 	}
 }

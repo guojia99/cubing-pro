@@ -22,7 +22,7 @@ const ratingBatchSize = 512
 var ratingViews = map[string]string{"overview": "overview", "groups": "group_total", "allEvents": "all_events"}
 
 type ratingBuilder struct {
-	source, target    *gorm.DB
+	db                *gorm.DB
 	singles, averages map[string]rankStats
 	participants      map[string]int
 	calendar          rating.Calendar
@@ -47,20 +47,20 @@ func ratingColumns() []string {
 }
 
 func (b *ratingBuilder) prepare() error {
-	b.singles = loadRankStats(b.source.Model(&types.RanksSingle{}))
-	b.averages = loadRankStats(b.source.Model(&types.RanksAverage{}))
-	b.participants = loadBlindParticipants(b.source)
+	b.singles = loadRankStats(b.db.Model(&types.RanksSingle{}))
+	b.averages = loadRankStats(b.db.Model(&types.RanksAverage{}))
+	b.participants = loadBlindParticipants(b.db)
 	if len(b.singles) == 0 || b.averages == nil || b.participants == nil {
 		return errors.New("incomplete WCA rank statistics")
 	}
 	majors := map[string][]string{}
 	var known bool
-	if err := b.source.Raw(`SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='championships')`).Scan(&known).Error; err != nil {
+	if err := b.db.Raw(`SELECT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='championships')`).Scan(&known).Error; err != nil {
 		return err
 	}
 	if known {
 		var rows []types.Championship
-		if err := b.source.Select("competition_id, championship_type").Find(&rows).Error; err != nil {
+		if err := b.db.Select("competition_id, championship_type").Find(&rows).Error; err != nil {
 			return err
 		}
 		for _, r := range rows {
@@ -71,7 +71,7 @@ func (b *ratingBuilder) prepare() error {
 		ID               string
 		Year, Month, Day int
 	}
-	if err := b.source.Table("competitions").Select("id, year, month, day").Find(&comps).Error; err != nil {
+	if err := b.db.Table("competitions").Select("id, year, month, day").Find(&comps).Error; err != nil {
 		return err
 	}
 	b.calendar = make(rating.Calendar, len(comps))
@@ -84,12 +84,14 @@ func (b *ratingBuilder) prepare() error {
 	}
 	b.compressor, _ = zlib.NewWriterLevel(&b.buffer, zlib.BestSpeed)
 	for _, stmt := range []string{
-		`CREATE TABLE scores (wca_id VARCHAR(10) PRIMARY KEY, name VARCHAR(255) NOT NULL, country_id VARCHAR(80) NOT NULL, iso2 CHAR(2) NOT NULL,
-   overview DOUBLE NOT NULL, group_total DOUBLE NOT NULL, all_events DOUBLE NOT NULL, ` + strings.Join(ratingColumns(), " DOUBLE NOT NULL, ") + ` DOUBLE NOT NULL, KEY(country_id))`,
-		`CREATE TABLE details (wca_id VARCHAR(10) PRIMARY KEY, breakdown BLOB NOT NULL)`,
-		`CREATE TABLE rank_cache (slot TINYINT PRIMARY KEY, selection VARCHAR(128) NOT NULL UNIQUE, touched DATETIME(6) NOT NULL)`,
+		`CREATE TABLE static_rating_scores_new (wca_id VARCHAR(10) PRIMARY KEY, name VARCHAR(255) NOT NULL, country_id VARCHAR(80) NOT NULL, iso2 CHAR(2) NOT NULL,
+   overview DOUBLE NOT NULL, group_total DOUBLE NOT NULL, all_events DOUBLE NOT NULL, ` + strings.Join(ratingColumns(), " DOUBLE NOT NULL, ") + ` DOUBLE NOT NULL, KEY(country_id)) ENGINE=InnoDB`,
+		`CREATE TABLE static_rating_details_new (wca_id VARCHAR(10) PRIMARY KEY, breakdown BLOB NOT NULL) ENGINE=InnoDB`,
+		`CREATE TABLE static_rating_rank_cache_new (slot TINYINT PRIMARY KEY, selection VARCHAR(128) NOT NULL UNIQUE, touched DATETIME(6) NOT NULL) ENGINE=InnoDB`,
+		`CREATE TABLE static_rating_custom_new (slot TINYINT NOT NULL, wca_id VARCHAR(10) NOT NULL, points DOUBLE NOT NULL,
+   world_rank INT UNSIGNED NOT NULL, PRIMARY KEY (slot,wca_id), KEY worldwide (slot,world_rank,wca_id)) ENGINE=InnoDB`,
 	} {
-		if err := b.target.Exec(stmt).Error; err != nil {
+		if err := b.db.Exec(stmt).Error; err != nil {
 			return err
 		}
 	}
@@ -99,7 +101,7 @@ func (b *ratingBuilder) prepare() error {
 // A round has at most five attempts. Aggregate them in published order in the
 // indexed lookup, so the wire and the worker only see one row per round.
 func (b *ratingBuilder) history(ids []string, people map[string]*types.DiyRatingInput) error {
-	rows, err := b.source.Raw(`SELECT r.person_id, r.id, r.competition_id, r.event_id, r.round_type_id, r.pos, r.best, r.average,
+	rows, err := b.db.Raw(`SELECT r.person_id, r.id, r.competition_id, r.event_id, r.round_type_id, r.pos, r.best, r.average,
  COALESCE(r.regional_single_record,''), COALESCE(r.regional_average_record,''),
  COALESCE((SELECT GROUP_CONCAT(a.value ORDER BY a.attempt_number) FROM result_attempts a WHERE a.result_id=r.id),'')
  FROM results r WHERE r.person_id IN ?`, ids).Rows()
@@ -141,7 +143,7 @@ func (b *ratingBuilder) batch(batch []ratingPerson) (int, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	if err := loadRatingPBs(b.source, ids, people, b.singles, b.averages, b.participants); err != nil {
+	if err := loadRatingPBs(b.db, ids, people, b.singles, b.averages, b.participants); err != nil {
 		return 0, err
 	}
 	if err := b.history(ids, people); err != nil {
@@ -171,36 +173,28 @@ func (b *ratingBuilder) batch(batch []ratingPerson) (int, error) {
 		details = append(details, []any{p.ID, bytes.Clone(b.buffer.Bytes())})
 	}
 	values := strings.Repeat("?,", len(ids)-1) + "?"
-	if err := b.target.Exec("INSERT INTO scores VALUES "+values, scores...).Error; err != nil {
+	if err := b.db.Exec("INSERT INTO static_rating_scores_new VALUES "+values, scores...).Error; err != nil {
 		return 0, err
 	}
-	return len(ids), b.target.Exec("INSERT INTO details VALUES "+values, details...).Error
+	return len(ids), b.db.Exec("INSERT INTO static_rating_details_new VALUES "+values, details...).Error
 }
 
 // Never put wca_id into the window: ties share a rank, with gaps. Only use the
 // ID for stable pagination. Unrated people remain searchable at rank zero.
-func buildRatingTable(db *gorm.DB, table, expression, country string, custom bool) error {
-	partition := ""
-	indexes := ""
-	filter := ""
-	var args []any
-	if !custom {
-		partition = `, IF(points>0,RANK() OVER (PARTITION BY country_id ORDER BY points DESC),0) AS national_rank`
-		indexes = `, ADD KEY national (country_id,national_rank,wca_id)`
-	} else if country != "" {
-		filter = " WHERE country_id=?"
-		args = append(args, country)
-	}
-	if err := db.Exec(`CREATE TABLE `+table+` AS SELECT wca_id, country_id, points,
- IF(points>0,RANK() OVER (ORDER BY points DESC),0) AS world_rank`+partition+`
- FROM (SELECT wca_id, country_id, `+expression+` AS points FROM scores`+filter+`) AS totals`, args...).Error; err != nil {
+func buildRatingTable(db *gorm.DB, column string) error {
+	table := "static_rating_rank_" + column + "_new"
+	if err := db.Exec(`CREATE TABLE ` + table + ` ENGINE=InnoDB AS SELECT wca_id, country_id, points,
+ IF(points>0,RANK() OVER (ORDER BY points DESC),0) AS world_rank,
+ IF(points>0,RANK() OVER (PARTITION BY country_id ORDER BY points DESC),0) AS national_rank
+ FROM (SELECT wca_id, country_id, ` + column + ` AS points FROM static_rating_scores_new) AS totals`).Error; err != nil {
 		return err
 	}
-	return db.Exec(`ALTER TABLE ` + table + ` ADD PRIMARY KEY (wca_id), ADD KEY worldwide (world_rank,wca_id)` + indexes).Error
+	return db.Exec(`ALTER TABLE ` + table + ` ADD PRIMARY KEY (wca_id), ADD KEY worldwide (world_rank,wca_id),
+ ADD KEY national (country_id,national_rank,wca_id)`).Error
 }
 
-func buildRatingSnapshot(source, target *gorm.DB, day time.Time) (int, []string, error) {
-	b := ratingBuilder{source: source, target: target, today: rating.Date(day)}
+func buildRatingSnapshot(db *gorm.DB, day time.Time) (int, []string, error) {
+	b := ratingBuilder{db: db, today: rating.Date(day)}
 	if err := b.prepare(); err != nil {
 		return 0, nil, err
 	}
@@ -208,7 +202,7 @@ func buildRatingSnapshot(source, target *gorm.DB, day time.Time) (int, []string,
 	n := 0
 	for batch := 1; ; batch++ {
 		var people []ratingPerson
-		if err := source.Raw(`SELECT p.wca_id,p.name,p.country_id,COALESCE(c.iso2,'') AS iso2 FROM persons p
+		if err := db.Raw(`SELECT p.wca_id,p.name,p.country_id,COALESCE(c.iso2,'') AS iso2 FROM persons p
    LEFT JOIN countries c ON c.id=p.country_id WHERE p.sub_id=1 AND p.wca_id>? ORDER BY p.wca_id LIMIT ?`, last, ratingBatchSize).Scan(&people).Error; err != nil {
 			return 0, nil, err
 		}
@@ -229,7 +223,7 @@ func buildRatingSnapshot(source, target *gorm.DB, day time.Time) (int, []string,
 		return 0, nil, errors.New("no players in WCA export")
 	}
 	for _, column := range ratingViews {
-		if err := buildRatingTable(target, "rank_"+column, column, "", false); err != nil {
+		if err := buildRatingTable(db, column); err != nil {
 			return 0, nil, err
 		}
 	}

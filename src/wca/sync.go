@@ -164,6 +164,9 @@ func (s *syncer) sync() error {
 	if err := s.syncStatics(); err != nil {
 		log.Printf("failed to sync statics: %v", err)
 	}
+	if err := s.clean(); err != nil {
+		log.Printf("failed to clean old WCA data: %v", err)
+	}
 
 	return nil
 }
@@ -326,12 +329,6 @@ func (s *syncer) clean() error {
 	}
 	for _, dbName := range dbs {
 		if manifest.protects(dbName) {
-			continue
-		}
-		if ratingSchema.MatchString(dbName) {
-			if _, err := sqlDB.Exec("DROP DATABASE IF EXISTS `" + dbName + "`"); err != nil {
-				return err
-			}
 			continue
 		}
 		if strings.HasPrefix(dbName, "wca_") && dbName != s.currentDB {

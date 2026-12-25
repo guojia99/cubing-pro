@@ -9,7 +9,7 @@ import (
 )
 
 // Read both under the same lock so a mid-request sync cannot relabel old PBs.
-func (w *wca) ratingDatabase() (*gorm.DB, string) {
+func (w *wca) rawDatabase() (*gorm.DB, string) {
 	w.dbMutex.RLock()
 	defer w.dbMutex.RUnlock()
 	return w.db, w.dbName

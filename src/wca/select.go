@@ -284,8 +284,9 @@ func (w *wca) GetCompetition(compId string) (types.Competition, error) {
 }
 
 func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
+	db, _ := w.ratingDatabase()
 	var compIds []string
-	if err := w.db.Model(&types.Result{}).Where("person_id = ? AND competition_id <> ''", wcaId).
+	if err := db.Model(&types.Result{}).Where("person_id = ? AND competition_id <> ''", wcaId).
 		Distinct().Pluck("competition_id", &compIds).Error; err != nil {
 		return nil, err
 	}
@@ -294,13 +295,13 @@ func (w *wca) GetPersonCompetition(wcaId string) ([]types.Competition, error) {
 	}
 
 	var comps []types.Competition
-	if err := w.db.Where("id IN (?)", compIds).Find(&comps).Error; err != nil {
+	if err := db.Where("id IN (?)", compIds).Find(&comps).Error; err != nil {
 		return nil, err
 	}
-	setChampionshipTypes(w.db, compIds, comps)
+	setChampionshipTypes(db, compIds, comps)
 
 	var country []types.Country
-	w.db.Find(&country)
+	db.Find(&country)
 	var countryMap = make(map[string]types.Country)
 	for _, r := range country {
 		countryMap[r.Name] = r
@@ -511,17 +512,19 @@ func (w *wca) setCompetitionNameAndSort(results []types.Result) []types.Result {
 }
 
 func (w *wca) GetPersonResult(wcaId string) ([]types.Result, error) {
+	db, _ := w.ratingDatabase()
+	snapshot := &wca{db: db}
 	var out []types.Result
 
-	if err := w.db.Where("person_id = ?", wcaId).Find(&out).Error; err != nil {
+	if err := db.Where("person_id = ?", wcaId).Find(&out).Error; err != nil {
 		return nil, err
 	}
 
 	if len(out) == 0 {
 		return nil, nil
 	}
-	out = w.setResultAttempts(out)
-	out = w.setCompetitionNameAndSort(out)
+	out = snapshot.setResultAttempts(out)
+	out = snapshot.setCompetitionNameAndSort(out)
 
 	return out, nil
 }

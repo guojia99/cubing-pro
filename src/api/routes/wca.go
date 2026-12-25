@@ -23,6 +23,8 @@ func WcaRouters(router *gin.RouterGroup, svc *svc.Svc) {
 		w.GET("/player/:wcaID/best_ranks", wca.BaseGetPlayerWithKey(svc, "GetPersonBestRanks"))
 
 		w.GET("/country", wca.Country(svc))
+		w.GET("/ranks/ratings", wca.RatingRankings(svc))
+		w.GET("/ranks/ratings/status", wca.RatingStatus(svc))
 		w.POST("/ranks/historical/full/:eventID", wca.BaseStaticsWithEventAndCacheKey(svc, "GetEventRankWithTimer")) // 截止某年
 		w.POST("/ranks/full/:eventID", wca.BaseStaticsWithEventAndCacheKey(svc, "GetEventRankWithFullNow"))
 		w.POST("/ranks/historical/:eventID", wca.BaseStaticsWithEventAndCacheKey(svc, "GetEventRankWithOnlyYear")) // 全年排名

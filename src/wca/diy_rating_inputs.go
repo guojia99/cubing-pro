@@ -43,7 +43,8 @@ func (w *wca) GetDiyRatingRoster(ctx context.Context, ids []string) ([]types.Diy
 }
 
 func (w *wca) GetDiyRatingInputs(ctx context.Context, ids []string) (map[string]*types.DiyRatingInput, error) {
-	return w.diyRatingInputs(ctx, w.currentDB(), ids)
+	db, _ := w.ratingDatabase()
+	return w.diyRatingInputs(ctx, db, ids)
 }
 
 func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []string) (map[string]*types.DiyRatingInput, error) {
@@ -66,24 +67,8 @@ func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []stri
 	if singles == nil || averages == nil {
 		return nil, errors.New("WCA world rank statistics unavailable")
 	}
-	for metric, stats := range map[string]map[string]rankStats{"single": singles, "average": averages} {
-		var rows []types.RanksSingle
-		if err := db.Table("ranks_"+metric).Select("person_id, event_id, best, world_rank, country_rank").
-			Where("person_id IN ? AND best > 0", ids).Find(&rows).Error; err != nil {
-			return nil, err
-		}
-		for _, row := range rows {
-			records := people[row.PersonID].Records
-			if records[row.EventID] == nil {
-				records[row.EventID] = make(map[string]types.DiyRatingPB)
-			}
-			records[row.EventID][metric] = types.DiyRatingPB{
-				Best: row.Best, WorldRank: row.WorldRank, CountryRank: row.CountryRank,
-				WorldParticipants: participants[row.EventID],
-				WorldTopTimes:     stats[row.EventID].TopTimes,
-				WorldCount:        stats[row.EventID].Total, WorldBest: stats[row.EventID].Best,
-			}
-		}
+	if err := loadRatingPBs(db, ids, people, singles, averages, participants); err != nil {
+		return nil, err
 	}
 
 	var results []types.DiyRatingResult
@@ -136,4 +121,27 @@ func (w *wca) diyRatingInputs(ctx context.Context, snapshot *gorm.DB, ids []stri
 		}
 	}
 	return people, nil
+}
+
+func loadRatingPBs(db *gorm.DB, ids []string, people map[string]*types.DiyRatingInput, singles, averages map[string]rankStats, participants map[string]int) error {
+	for metric, stats := range map[string]map[string]rankStats{"single": singles, "average": averages} {
+		var rows []types.RanksSingle
+		if err := db.Table("ranks_"+metric).Select("person_id, event_id, best, world_rank, country_rank").
+			Where("person_id IN ? AND best > 0", ids).Find(&rows).Error; err != nil {
+			return err
+		}
+		for _, row := range rows {
+			records := people[row.PersonID].Records
+			if records[row.EventID] == nil {
+				records[row.EventID] = make(map[string]types.DiyRatingPB)
+			}
+			records[row.EventID][metric] = types.DiyRatingPB{
+				Best: row.Best, WorldRank: row.WorldRank, CountryRank: row.CountryRank,
+				WorldParticipants: participants[row.EventID],
+				WorldTopTimes:     stats[row.EventID].TopTimes,
+				WorldCount:        stats[row.EventID].Total, WorldBest: stats[row.EventID].Best,
+			}
+		}
+	}
+	return nil
 }

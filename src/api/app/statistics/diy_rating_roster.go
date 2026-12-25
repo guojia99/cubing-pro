@@ -154,7 +154,7 @@ func DiyRatingRoster(service *svc.Svc) gin.HandlerFunc {
 			return
 		}
 		request := ctx.Request.Context()
-		entry, err := cache.get(request, ctx.Param("key"), wca.CurrentDatabase(service.Wca), ids, func() ([]byte, error) {
+		entry, err := cache.get(request, ctx.Param("key"), wca.RatingDatabase(service.Wca), ids, func() ([]byte, error) {
 			rows, err := service.Wca.GetDiyRatingRoster(request, ids)
 			if err != nil {
 				return nil, err

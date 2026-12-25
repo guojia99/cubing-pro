@@ -48,7 +48,7 @@ func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, y
 	if IsRestrictedPlayer(id) {
 		return nil, gorm.ErrRecordNotFound
 	}
-	snapshot, source := w.ratingDatabase()
+	snapshot, source := w.rawDatabase()
 	if snapshot == nil || store == nil {
 		return nil, errors.New("WCA summary database unavailable")
 	}

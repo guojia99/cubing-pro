@@ -69,6 +69,8 @@ type WCA interface {
 
 	ExtendWCA
 
+	RatingStatus() (RatingStatus, error)
+	GetRatingRankings(ctx context.Context, q RatingQuery) (*RatingPage, error)
 	GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, year int) (*types.PlayerSummary, error)
 	GetDiyRankingMembers(ctx context.Context, ids []string) ([]types.Person, error)
 	GetDiyRatingRoster(ctx context.Context, ids []string) ([]types.DiyRatingMember, error)
@@ -101,11 +103,14 @@ type wca struct {
 
 	cache          *cache.Cache
 	monthlyQueries sync.Map
+	ratings        ratingReader
 	rankCounts     worldRankCountCache
 	playerSearch   playerSearchCache
 }
 
 func (w *wca) SyncStatic() error {
+	w.syncMutex.Lock()
+	defer w.syncMutex.Unlock()
 	s := &syncer{
 		DbPath:   w.dbPath,
 		SyncPath: w.syncPath,
@@ -114,6 +119,11 @@ func (w *wca) SyncStatic() error {
 
 	if err := s.sync(); err != nil {
 		return fmt.Errorf("sync failed: %w", err)
+	}
+	w.useDatabase(s.db, s.currentDB)
+	s.db = w.currentDB()
+	if err := s.syncRatings(); err != nil {
+		log.Errorf("WCA rating sync or cleanup failed: %v", err)
 	}
 	return nil
 }

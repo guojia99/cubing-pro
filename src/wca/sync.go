@@ -165,10 +165,6 @@ func (s *syncer) sync() error {
 		log.Printf("failed to sync statics: %v", err)
 	}
 
-	if err := s.clean(); err != nil {
-		log.Printf("Warning: pre-sync clean failed: %v", err)
-	}
-
 	return nil
 }
 
@@ -324,7 +320,20 @@ func (s *syncer) clean() error {
 		dbs = append(dbs, name)
 	}
 
+	manifest, err := readRatings(s.DbPath)
+	if err != nil {
+		return err
+	}
 	for _, dbName := range dbs {
+		if manifest.protects(dbName) {
+			continue
+		}
+		if ratingSchema.MatchString(dbName) {
+			if _, err := sqlDB.Exec("DROP DATABASE IF EXISTS `" + dbName + "`"); err != nil {
+				return err
+			}
+			continue
+		}
 		if strings.HasPrefix(dbName, "wca_") && dbName != s.currentDB {
 			datePart := strings.TrimPrefix(dbName, "wca_")
 			if len(datePart) == 8 && isDigitsOnly(datePart) {
@@ -341,9 +350,6 @@ func (s *syncer) clean() error {
 
 // Sync 执行完整同步流程
 func (w *wca) sync() error {
-	w.syncMutex.Lock()
-	defer w.syncMutex.Unlock()
-
 	loc, _ := time.LoadLocation("Asia/Shanghai")
 	now := time.Now().In(loc)
 
@@ -352,18 +358,7 @@ func (w *wca) sync() error {
 		return nil
 	}
 
-	s := &syncer{
-		DbPath:   w.dbPath,
-		SyncPath: w.syncPath,
-		DbURL:    w.dbURL,
-	}
-
-	if err := s.sync(); err != nil {
-		return fmt.Errorf("sync failed: %w", err)
-	}
-
-	w.useDatabase(s.db, s.currentDB)
-	return nil
+	return w.SyncStatic()
 }
 
 // Keep the immutable rank cache and roster responses across hourly checks.

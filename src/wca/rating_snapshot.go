@@ -119,12 +119,10 @@ func ratingLockOnConn(conn *gorm.DB, name string, wait int, fn func(*gorm.DB) er
 	return fn(conn)
 }
 
-func ratingCacheLock(wca string) string { return "rating_cache_" + wca }
-
 const ratingSyncKey = "setStaticRatingRankings"
 
 var staticRatingTables = []string{
-	"static_rating_scores", "static_rating_details", "static_rating_rank_cache", "static_rating_custom",
+	"static_rating_scores", "static_rating_details",
 	"static_rating_rank_overview", "static_rating_rank_group_total", "static_rating_rank_all_events",
 }
 
@@ -205,11 +203,7 @@ func (s *syncer) rebuildRatings(conn *gorm.DB, old ratingManifest, day time.Time
 	if next.WCA == old.WCA {
 		next.Previous = old.Previous
 	}
-	// Only publication needs the custom-cache lock. The old ranking remains readable
-	// while all scores and rankings are being computed.
-	return ratingLockOnConn(conn, ratingCacheLock(s.currentDB), 15, func(db *gorm.DB) error {
-		return next.publishTables(db, s.DbPath)
-	})
+	return next.publishTables(conn, s.DbPath)
 }
 
 // RENAME TABLE switches all rating tables in a single atomic statement.
@@ -257,14 +251,17 @@ func closeRatingDB(db *gorm.DB) {
 // pointer on demand; reuse connection pools while a generation is active.
 type ratingReader struct {
 	sync.Mutex
-	current, previous *ratingGeneration
-	lastStatus        RatingStatus
+	current    *ratingGeneration
+	previous   *gorm.DB // keep only the old owned pool, not its score cache
+	lastStatus RatingStatus
 }
 
 type ratingGeneration struct {
-	WCA   string
-	db    *gorm.DB
-	owned bool
+	WCA      string
+	db       *gorm.DB
+	owned    bool
+	customMu sync.Mutex
+	custom   *customRatings
 }
 
 func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
@@ -288,7 +285,12 @@ func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
 	if err != nil || m.WCA == "" {
 		return fallback(err)
 	}
-	if r.current != nil && r.current.WCA == m.WCA {
+	if g := r.current; g != nil && g.WCA == m.WCA {
+		// Same-day rebuilds reuse the pool but publish new scores. In-flight
+		// requests can finish against their own immutable generation.
+		if r.lastStatus.BuiltAt != m.BuiltAt || r.lastStatus.ScoreVersion != m.ScoreVersion {
+			r.current = &ratingGeneration{WCA: g.WCA, db: g.db, owned: g.owned}
+		}
 		r.lastStatus = m.RatingStatus
 		return m.RatingStatus, r.current, nil
 	}
@@ -302,11 +304,13 @@ func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
 			return fallback(err)
 		}
 	}
-	if r.previous != nil && r.previous.owned {
-		closeRatingDB(r.previous.db)
+	closeRatingDB(r.previous)
+	r.previous = nil
+	if r.current != nil && r.current.owned {
+		r.previous = r.current.db
 	}
 	r.lastStatus = m.RatingStatus
-	r.previous, r.current = r.current, &ratingGeneration{WCA: m.WCA, db: db, owned: owned}
+	r.current = &ratingGeneration{WCA: m.WCA, db: db, owned: owned}
 	return m.RatingStatus, r.current, nil
 }
 

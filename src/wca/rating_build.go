@@ -87,9 +87,6 @@ func (b *ratingBuilder) prepare() error {
 		`CREATE TABLE static_rating_scores_new (wca_id VARCHAR(10) PRIMARY KEY, name VARCHAR(255) NOT NULL, country_id VARCHAR(80) NOT NULL, iso2 CHAR(2) NOT NULL,
    overview DOUBLE NOT NULL, group_total DOUBLE NOT NULL, all_events DOUBLE NOT NULL, ` + strings.Join(ratingColumns(), " DOUBLE NOT NULL, ") + ` DOUBLE NOT NULL, KEY(country_id)) ENGINE=InnoDB`,
 		`CREATE TABLE static_rating_details_new (wca_id VARCHAR(10) PRIMARY KEY, breakdown BLOB NOT NULL) ENGINE=InnoDB`,
-		`CREATE TABLE static_rating_rank_cache_new (slot TINYINT PRIMARY KEY, selection VARCHAR(128) NOT NULL UNIQUE, touched DATETIME(6) NOT NULL) ENGINE=InnoDB`,
-		`CREATE TABLE static_rating_custom_new (slot TINYINT NOT NULL, wca_id VARCHAR(10) NOT NULL, points DOUBLE NOT NULL,
-   world_rank INT UNSIGNED NOT NULL, PRIMARY KEY (slot,wca_id), KEY worldwide (slot,world_rank,wca_id)) ENGINE=InnoDB`,
 	} {
 		if err := b.db.Exec(stmt).Error; err != nil {
 			return err

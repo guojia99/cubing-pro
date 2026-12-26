@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -108,113 +107,19 @@ func queryRatingRankings(ctx context.Context, g *ratingGeneration, status Rating
 	}
 	page := &RatingPage{RatingQuery: q, RatingStatus: status, Data: []RatingRow{}}
 	if q.View != "allEvents" || len(q.Events) == len(status.AvailableEvents) {
-		return page, page.load(db, 0)
+		return page, page.load(db)
 	}
-	// Hold the same lock through the short page read so another instance cannot
-	// reclaim this slot mid-query. Standard rankings never take this lock.
-	err := withRatingLock(db, ratingCacheLock(g.WCA), 15, func(conn *gorm.DB) error {
-		var slot int
-		err := conn.Transaction(func(tx *gorm.DB) error {
-			var err error
-			slot, err = q.customSlot(tx)
-			return err
-		})
-		if err != nil {
-			return err
-		}
-		return page.load(conn, slot)
-	})
-	return page, err
-}
-
-const ratingCacheSlots = 8
-
-// The sync job creates both cache tables. Replace a slot and its metadata in
-// one transaction so an interrupted request cannot publish an incomplete rank.
-func (q RatingQuery) customSlot(db *gorm.DB) (int, error) {
-	var mask int
-	var columns []string
-	for i, event := range rating.Events {
-		if slices.Contains(q.Events, event) {
-			mask |= 1 << i
-			columns = append(columns, "event_"+event)
-		}
-	}
-	key := fmt.Sprintf("%x/%s/%s", mask, q.Scope, q.Country)
-	var slots []struct {
-		Slot      int
-		Selection string
-		Expired   bool
-	}
-	if err := db.Raw(`SELECT slot,selection,touched < UTC_TIMESTAMP(6) - INTERVAL 1 DAY AS expired FROM static_rating_rank_cache ORDER BY touched,slot`).Scan(&slots).Error; err != nil {
-		return 0, err
-	}
-	var used [ratingCacheSlots + 1]bool
-	hit := 0
-	for _, s := range slots {
-		if s.Slot < 1 || s.Slot > ratingCacheSlots {
-			return 0, errors.New("invalid rating cache slot")
-		}
-		if s.Expired {
-			if err := clearRatingSlot(db, s.Slot); err != nil {
-				return 0, err
-			}
-			continue
-		}
-		used[s.Slot] = true
-		if s.Selection == key {
-			hit = s.Slot
-		}
-	}
-	if hit > 0 {
-		return hit, db.Exec("UPDATE static_rating_rank_cache SET touched=UTC_TIMESTAMP(6) WHERE slot=?", hit).Error
-	}
-	slot := 1
-	for slot <= ratingCacheSlots && used[slot] {
-		slot++
-	}
-	if slot > ratingCacheSlots {
-		slot = slots[0].Slot
-		if err := clearRatingSlot(db, slot); err != nil {
-			return 0, err
-		}
-	}
-	// Only fixed event column names enter the expression. Scope is applied
-	// before ranking, unlike the name filter used for the final page.
-	expr := fmt.Sprintf("(%s)/%d", strings.Join(columns, "+"), len(columns))
-	filter := ""
-	args := []any{slot}
-	if q.Country != "" {
-		filter = " WHERE country_id=?"
-		args = append(args, q.Country)
-	}
-	if err := db.Exec(`INSERT INTO static_rating_custom (slot,wca_id,points,world_rank)
- SELECT ?,wca_id,points,IF(points>0,RANK() OVER (ORDER BY points DESC),0)
- FROM (SELECT wca_id,`+expr+` AS points FROM static_rating_scores`+filter+`) AS totals`, args...).Error; err != nil {
-		return 0, err
-	}
-	return slot, db.Exec("INSERT INTO static_rating_rank_cache VALUES (?,?,UTC_TIMESTAMP(6))", slot, key).Error
-}
-
-func clearRatingSlot(db *gorm.DB, slot int) error {
-	if err := db.Exec("DELETE FROM static_rating_custom WHERE slot=?", slot).Error; err != nil {
-		return err
-	}
-	return db.Exec("DELETE FROM static_rating_rank_cache WHERE slot=?", slot).Error
+	return page, page.loadCustom(db, g)
 }
 
 var ratingID = regexp.MustCompile(`^[0-9]{4}[A-Za-z]{4}[0-9]{2}$`)
 
-func (p *RatingPage) load(db *gorm.DB, slot int) error {
+func (p *RatingPage) load(db *gorm.DB) error {
 	column := "r.world_rank"
 	table := "static_rating_rank_" + ratingViews[p.View]
 	var filters []string
 	var params []any
-	if slot > 0 {
-		table = "static_rating_custom"
-		filters = append(filters, "r.slot=?")
-		params = append(params, slot)
-	} else if p.Scope == "country" {
+	if p.Scope == "country" {
 		column = "r.national_rank"
 		filters = append(filters, "r.country_id=?")
 		params = append(params, p.Country)
@@ -257,22 +162,25 @@ func (p *RatingPage) load(db *gorm.DB, slot int) error {
 		if err := rows.Scan(&r.Rank, &r.Points, &r.ID, &r.Name, &r.CountryID, &r.ISO2, &data); err != nil {
 			return err
 		}
-		reader, err := zlib.NewReader(bytes.NewReader(data))
-		if err != nil {
+		if err := r.decode(data); err != nil {
 			return err
-		}
-		err = json.NewDecoder(reader).Decode(&r.Breakdown)
-		reader.Close()
-		if err != nil {
-			return err
-		}
-		r.Score = rating.Score(r.Points)
-		r.Grade = rating.Grade(r.Points)
-		r.DisplayPoints = rating.Display(r.Points)
-		if slot > 0 {
-			r.Breakdown.Events = slices.DeleteFunc(r.Breakdown.Events, func(a rating.Axis) bool { return !slices.Contains(p.Events, a.Key) })
 		}
 		p.Data = append(p.Data, r)
 	}
 	return rows.Err()
+}
+
+func (r *RatingRow) decode(data []byte) error {
+	reader, err := zlib.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	if err := json.NewDecoder(reader).Decode(&r.Breakdown); err != nil {
+		return err
+	}
+	r.Score = rating.Score(r.Points)
+	r.Grade = rating.Grade(r.Points)
+	r.DisplayPoints = rating.Display(r.Points)
+	return nil
 }

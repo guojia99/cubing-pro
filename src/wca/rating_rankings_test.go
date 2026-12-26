@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/guojia99/cubing-pro/src/internel/testutil"
@@ -173,14 +174,36 @@ func TestRatingRankingsMySQL(t *testing.T) {
 	if p.Total != 1 || p.Data[0].Rank != 2 || p.Data[0].Points != points {
 		t.Fatal("country scope changed global benchmark")
 	}
+	if g.custom != nil {
+		t.Fatal("standard views loaded the custom score matrix")
+	}
 	q.Events = []string{"444", "333", "222"}
 	q.Search = ""
+	// An incomplete read must not poison future requests for this snapshot.
+	bad := status
+	bad.RowCount++
+	if _, err := queryRatingRankings(context.Background(), g, bad, q); err == nil || g.custom != nil {
+		t.Fatal("cached an incomplete score matrix")
+	}
 	p = get(q)
 	if !slices.Equal(p.Events, events[:3]) || len(p.Data[0].Breakdown.Events) != 3 || p.Total != 2 || p.Data[0].Points != 18 || p.Data[1].Rank != 2 {
 		t.Fatalf("custom: %+v", p)
 	}
+	q.Country = "China"
+	q.Search = "2000test02"
+	if p = get(q); p.Total != 0 || len(p.Data) != 0 {
+		t.Fatal("exact search ignored country")
+	}
 	q.Scope = "world"
 	q.Country = ""
+	q.Search = "_%"
+	if p = get(q); p.Total != 1 || p.Data[0].Rank != 3 {
+		t.Fatal("custom search renumbered or matched wildcards")
+	}
+	q.Search = "test"
+	if p = get(q); p.Total != 4 || p.Data[3].ID != "2000TEST04" || p.Data[3].Rank != 0 {
+		t.Fatal("expected unranked players at end of custom search")
+	}
 	q.Search = "2000test04"
 	p = get(q)
 	if p.Total != 1 || p.Data[0].Rank != 0 {
@@ -193,27 +216,48 @@ func TestRatingRankingsMySQL(t *testing.T) {
 	if p.Data[0].ID != "2000TEST02" || p.Data[0].Rank != 1 {
 		t.Fatal("tie split across pages")
 	}
+	q.Page = 4
+	q.Events = events[:3]
+	if p = get(q); p.Total != 3 || len(p.Data) != 0 {
+		t.Fatal("out-of-bounds page")
+	}
 	q.Page = 1
 	q.Events = events
-	get(q)
-	var count int
-	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
-	if count != 2 {
-		t.Fatalf("custom cache slots %d", count)
+	if p = get(q); len(p.Data[0].Breakdown.Events) != len(rating.Events) || len(g.custom.recent) != 2 {
+		t.Fatal("expected one cached ranking per scope, excluding the full ranking")
 	}
-	for _, e := range events[2:11] {
+	world, country := g.custom.recent[0], g.custom.recent[1]
+	for _, e := range events[3:12] {
 		q.Events = []string{"333", "222", e}
 		get(q)
+		q.Events = events[:3]
+		get(q)
 	}
-	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
-	if count != ratingCacheSlots {
-		t.Fatal(count)
+	if recent := g.custom.recent; len(recent) != ratingCacheSlots || recent[0] != world || slices.Contains(recent, country) {
+		t.Fatal("cache must reuse the most recent combinations and evict the oldest")
 	}
-	s.db.Exec("UPDATE static_rating_rank_cache SET touched=UTC_TIMESTAMP()-INTERVAL 25 HOUR")
-	get(q)
-	s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&count)
-	if count != 1 {
-		t.Fatal(count)
+}
+
+func TestRatingCustomConcurrentMySQL(t *testing.T) {
+	s := ratingSyncer(t, t.TempDir(), "wca_20261224")
+	m := runRatingSync(t, s, "ready")
+	g := &ratingGeneration{db: s.db, WCA: s.currentDB}
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range 16 {
+		wg.Go(func() {
+			q := RatingQuery{View: "allEvents", Scope: "world", Page: 1, Size: 24, Events: m.AvailableEvents[:3+i%4]}
+			<-start
+			p, err := queryRatingRankings(context.Background(), g, m.RatingStatus, q)
+			if err != nil || len(p.Data) != 3 || p.Data[0].Points != 54/float64(len(q.Events)) || p.Data[2].Rank != 3 {
+				t.Errorf("unexpected concurrent result for %v: %+v %v", q.Events, p, err)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	if g.custom == nil || len(g.custom.recent) != 4 {
+		t.Fatal("concurrent requests did not share rankings")
 	}
 }
 
@@ -251,29 +295,25 @@ func TestRatingStaticSyncMySQL(t *testing.T) {
 	}
 	w := &wca{dbPath: s.DbPath, db: s.db, dbName: s.currentDB}
 	q := RatingQuery{View: "allEvents", Events: []string{"333", "222", "444"}, Scope: "world", Page: 1, Size: 24}
-	query := func(status string) {
+	query := func(status, leader string) {
 		t.Helper()
 		p, err := w.GetRatingRankings(context.Background(), q)
-		if err != nil || p.Status != status || p.Total != 3 || p.Data[0].ID != "2000TEST01" {
+		if err != nil || p.Status != status || p.Total != 3 || p.Data[0].ID != leader {
 			t.Fatalf("unexpected custom ranking: %+v %v", p, err)
 		}
 	}
-	query("ready")
-	// If the manifest cannot be published after RENAME, restore the old tables
-	// including their custom cache. The next build removes the staging tables.
+	query("ready", "2000TEST01")
+	// A failed publication after RENAME must restore all the old tables.
 	for _, table := range staticRatingTables {
 		exec("CREATE TABLE " + table + "_new LIKE " + table)
 	}
 	if err := first.publishTables(s.db, filepath.Join(s.DbPath, "missing")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("expected publication to fail on the missing directory: %v", err)
 	}
-	var cached int
-	if err := s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&cached).Error; err != nil || cached != 1 {
-		t.Fatalf("custom cache not restored: %d %v", cached, err)
-	}
-	query("ready")
-	// Change the version and fail after CREATE TABLE. Published data and the
-	// matching custom cache must remain readable until the rebuild succeeds.
+	// A cold reader must also be able to load the restored scores.
+	w = &wca{dbPath: s.DbPath, db: s.db, dbName: s.currentDB}
+	query("ready", "2000TEST01")
+	// Fail after CREATE TABLE and continue serving the published scores.
 	first.ScoreVersion = "older-algorithm"
 	if err := first.publish(s.DbPath); err != nil {
 		t.Fatal(err)
@@ -283,21 +323,22 @@ func TestRatingStaticSyncMySQL(t *testing.T) {
 	if failed.WCA != first.WCA || failed.BuiltAt != first.BuiltAt || failed.PendingAsOf != first.AsOf {
 		t.Fatal(failed)
 	}
-	query("failed")
+	query("failed", "2000TEST01")
 	exec("RENAME TABLE missing_attempts TO result_attempts")
+	exec("DELETE FROM ranks_single WHERE person_id='2000TEST01' AND event_id='222'")
 	retry := runRatingSync(t, s, "ready")
 	if retry.BuiltAt == first.BuiltAt || retry.ScoreVersion != rating.Version || retry.Previous != "" {
 		t.Fatal(retry)
 	}
-	var n int
-	if err := s.db.Raw("SELECT COUNT(*) FROM static_rating_rank_cache").Scan(&n).Error; err != nil || n != 0 {
-		t.Fatalf("custom cache was not invalidated: %d %v", n, err)
-	}
-	query("ready")
+	query("ready", "2000TEST02")
+	// Rebuilding on the same day with the same scoring version also invalidates the cache.
+	exec("INSERT INTO ranks_single VALUES ('2000TEST01','222',101,1,1)")
 	exec("DROP TABLE static_rating_rank_group_total")
 	if repaired := runRatingSync(t, s, "ready"); repaired.BuiltAt == retry.BuiltAt || !s.ratingSyncComplete() {
 		t.Fatal("missing table not repaired")
 	}
+	query("ready", "2000TEST01")
+	var n int
 	if err := s.db.Raw(`SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
  AND table_name REGEXP '^static_rating_.*_(old|new)$'`).Scan(&n).Error; err != nil || n != 0 {
 		t.Fatalf("unreleased build tables: %d %v", n, err)

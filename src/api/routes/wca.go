@@ -13,6 +13,8 @@ func WcaRouters(router *gin.RouterGroup, svc *svc.Svc) {
 
 	w := router.Group("/wca")
 	{
+		w.GET("/competitions", middleware.RateLimitMiddleware(90, time.Minute), wca.SearchCompetitions(svc))
+		w.GET("/competitions/:competitionID/scrambles", middleware.RateLimitMiddleware(90, time.Minute), wca.PublishedScrambles(svc))
 		w.GET("/players/:name", wca.Players(svc))
 
 		w.GET("/player/:wcaID", wca.BaseGetPlayerWithKey(svc, "GetPersonInfo")) // 选手信息

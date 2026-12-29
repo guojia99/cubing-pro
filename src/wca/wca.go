@@ -69,6 +69,8 @@ type WCA interface {
 
 	ExtendWCA
 
+	SearchCompetitions(ctx context.Context, query string) ([]CompetitionOption, error)
+	PublishedScrambles(ctx context.Context, competition, event, round string) (ScrambleSet, error)
 	RatingStatus() (RatingStatus, error)
 	GetRatingRankings(ctx context.Context, q RatingQuery) (*RatingPage, error)
 	GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, year int) (*types.PlayerSummary, error)

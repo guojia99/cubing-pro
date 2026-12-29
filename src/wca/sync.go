@@ -1,8 +1,9 @@
-// package wca
-
 package wca
 
 import (
+	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -16,28 +17,29 @@ import (
 
 const syncUrl = "https://www.worldcubeassociation.org/export/results/v2/sql"
 const mysqlOtherSet = "?charset=utf8mb4&parseTime=True&loc=Local"
-const keepDays = 1 // 只保留最近 1 天的数据（可调整）
-
-// ==================================================================
-// syncer 内部结构
-// ==================================================================
 
 type syncer struct {
 	DbPath    string
 	SyncPath  string
 	DbURL     string
-	currentDB string // e.g., "wca_20251225"
+	currentDB string // wca.txt 指向的库
+	activeDB  string // 本进程仍在使用的库，可能尚未跟上 wca.txt
 
 	db *gorm.DB
 }
 
 func (s *syncer) init() error {
 	txtPath := filepath.Join(s.DbPath, "wca.txt")
-	if data, err := os.ReadFile(txtPath); err == nil {
+	data, err := os.ReadFile(txtPath)
+	if err == nil {
 		s.currentDB = strings.TrimSpace(string(data))
-		if !strings.HasPrefix(s.currentDB, "wca_") {
-			s.currentDB = ""
+		if _, err := time.Parse("wca_20060102", s.currentDB); err != nil {
+			return fmt.Errorf("invalid WCA database in %s: %w", txtPath, err)
 		}
+	} else if os.IsNotExist(err) {
+		s.currentDB = ""
+	} else {
+		return err
 	}
 
 	if err := os.MkdirAll(s.SyncPath, os.ModePerm); err != nil {
@@ -50,8 +52,7 @@ func (s *syncer) init() error {
 	return nil
 }
 
-func (s *syncer) syncFileAndSyncToDb() error {
-	// Step 1: 获取远程最新数据时间
+func (s *syncer) syncFileAndSyncToDb(admin *sql.DB, manifest ratingManifest) error {
 	ts, url, err := checkRemoteFileDate()
 	if err != nil {
 		return fmt.Errorf("check remote date failed: %w", err)
@@ -60,19 +61,21 @@ func (s *syncer) syncFileAndSyncToDb() error {
 	targetDBName := "wca_" + remoteDay
 	log.Printf("Remote WCA export date: %s, target DB: %s", remoteDay, targetDBName)
 
-	// Step 2: 如果已经使用该数据库，跳过
-	if s.currentDB == targetDBName {
-		log.Printf("Already using %s, skipping sync.", targetDBName)
-		return nil
+	// 导出未更新时仍会补跑静态任务，不回退到更旧的库。
+	if s.currentDB >= targetDBName {
+		log.Printf("Already using %s, skipping import.", s.currentDB)
+		_, _, err = s.getCurrentDatabase()
+		return err
+	}
+	if s.inUse(targetDBName, manifest) {
+		return fmt.Errorf("refusing to replace active WCA database %s", targetDBName)
 	}
 
-	// Step 3: 下载 ZIP（如果不存在）
 	zipPath := filepath.Join(s.SyncPath, remoteDay+".zip")
 	if err := downloadIfNeeded(zipPath, url); err != nil {
 		return fmt.Errorf("download failed: %w", err)
 	}
 
-	// Step 4: 解压
 	extractDir := filepath.Join(s.DbPath, remoteDay)
 	if _, err = os.Stat(extractDir); os.IsNotExist(err) {
 		log.Printf("Extracting %s to %s...", zipPath, extractDir)
@@ -86,58 +89,69 @@ func (s *syncer) syncFileAndSyncToDb() error {
 	if _, err = os.Stat(sqlFile); os.IsNotExist(err) {
 		return fmt.Errorf("WCA_export.sql not found in %s", extractDir)
 	}
-	//  清理 SQL 文件中的 MySQL 特有注释
 	log.Printf("start remove mysql version comments db file: %s", sqlFile)
 	if err = cleanSQLWithSed(sqlFile); err != nil {
 		return fmt.Errorf("failed to clean SQL comments: %w", err)
 	}
 	log.Printf("success remove mysql version comments db file: %s", sqlFile)
+	return s.importDatabase(admin, targetDBName, sqlFile)
+}
 
-	// Step 5: 连接 MySQL
-	dsn := s.DbURL + mysqlOtherSet
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	if err != nil {
-		return fmt.Errorf("failed to connect to MySQL: %w", err)
+func (s *syncer) importDatabase(admin *sql.DB, targetDBName, sqlFile string) (err error) {
+	// 只重建未发布的目标库。首次安装没有可信的 wca.txt 时，不覆盖已有库。
+	if s.currentDB != "" {
+		if err = dropWCADatabase(admin, targetDBName); err != nil {
+			return err
+		}
 	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return fmt.Errorf("failed to get raw DB: %w", err)
-	}
-	defer sqlDB.Close()
-
-	// Step 6: 确保目标数据库存在（先删后建，确保干净）
-	if _, err = sqlDB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS `%s`", targetDBName)); err != nil {
-		return fmt.Errorf("failed to drop existing DB %s: %w", targetDBName, err)
-	}
-	if _, err = sqlDB.Exec(fmt.Sprintf("CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", targetDBName)); err != nil {
+	if _, err = admin.Exec(fmt.Sprintf("CREATE DATABASE `%s` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", targetDBName)); err != nil {
 		return fmt.Errorf("failed to create DB %s: %w", targetDBName, err)
 	}
-
-	// Step 7: 导入 SQL（使用 mysql 命令行）
+	// 导入、建索引或发布指针失败时，立即释放本轮创建的库。
+	defer func() {
+		if err != nil {
+			err = errors.Join(err, dropWCADatabase(admin, targetDBName))
+		}
+	}()
 	if err = importSQLFileViaShell(targetDBName, sqlFile, s.DbURL); err != nil {
-		// 导入失败，清理残留
-		_, _ = sqlDB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS `%s`", targetDBName))
 		return fmt.Errorf("import SQL failed: %w", err)
 	}
 
-	// Step 8: 更新索引
-	log.Printf("Starting to add indexes to %s...", s.currentDB)
+	log.Printf("Starting to add indexes to %s...", targetDBName)
 	if err = s.syncAddIndex(targetDBName, syncWcaDbIndex); err != nil {
 		return fmt.Errorf("index creation failed: %w", err)
 	}
 
-	s.currentDB = targetDBName
-
+	db, err := openWCADatabase(s.DbURL, targetDBName)
+	if err != nil {
+		return err
+	}
+	if err := writeWCAPointer(s.DbPath, "wca.txt", []byte(targetDBName)); err != nil {
+		closeWCADatabase(db)
+		return fmt.Errorf("failed to update wca.txt: %w", err)
+	}
+	s.db, s.currentDB = db, targetDBName
 	log.Printf("Successfully synced to database: %s", targetDBName)
 	return nil
+}
+
+func openWCADatabase(url, name string) (*gorm.DB, error) {
+	return gorm.Open(mysql.Open(url+name+mysqlOtherSet), &gorm.Config{})
+}
+
+func closeWCADatabase(db *gorm.DB) {
+	if db != nil {
+		if pool, err := db.DB(); err == nil {
+			_ = pool.Close()
+		}
+	}
 }
 
 func (s *syncer) getCurrentDatabase() (*gorm.DB, string, error) {
 	if s.currentDB == "" {
 		return nil, "", fmt.Errorf("no current database set")
 	}
-	dsn := s.DbURL + s.currentDB + mysqlOtherSet
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	db, err := openWCADatabase(s.DbURL, s.currentDB)
 	s.db = db
 	return db, s.currentDB, err
 }
@@ -146,26 +160,26 @@ func (s *syncer) sync() error {
 	if err := s.init(); err != nil {
 		return fmt.Errorf("init failed: %w", err)
 	}
-	//
-	if err := s.syncFileAndSyncToDb(); err != nil {
+	manifest, err := readRatings(s.DbPath)
+	if err != nil {
+		return fmt.Errorf("read WCA ratings before cleanup: %w", err)
+	}
+	admin, err := sql.Open("mysql", s.DbURL+mysqlOtherSet)
+	if err != nil {
+		return fmt.Errorf("open WCA MySQL: %w", err)
+	}
+	defer admin.Close()
+
+	// 在访问远端和创建新库之前回收空间，远端不可用或导入失败也能清理。
+	if err := s.clean(admin, manifest, time.Now()); err != nil {
+		return fmt.Errorf("clean old WCA databases: %w", err)
+	}
+	if err := s.syncFileAndSyncToDb(admin, manifest); err != nil {
 		return fmt.Errorf("sync failed: %w", err)
-	}
-
-	if _, _, err := s.getCurrentDatabase(); err != nil {
-		return err
-	}
-
-	// Step 9: 更新 wca.txt
-	txtPath := filepath.Join(s.DbPath, "wca.txt")
-	if err := os.WriteFile(txtPath, []byte(s.currentDB), 0644); err != nil {
-		return fmt.Errorf("failed to update wca.txt: %w", err)
 	}
 
 	if err := s.syncStatics(); err != nil {
 		log.Printf("failed to sync statics: %v", err)
-	}
-	if err := s.clean(); err != nil {
-		log.Printf("failed to clean old WCA data: %v", err)
 	}
 
 	return nil
@@ -222,21 +236,12 @@ CREATE INDEX idx_event_country_avg ON results (event_id, person_country_id, aver
 `
 
 func (s *syncer) syncAddIndex(dbName string, indexData string) error {
-	dsn := s.DbURL + mysqlOtherSet + "&multiStatements=true"
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	// 让连接池内的每条连接都指向新库，避免依赖单条连接的 USE 状态。
+	db, err := openWCADatabase(s.DbURL, dbName)
 	if err != nil {
 		return fmt.Errorf("failed to connect for indexing: %w", err)
 	}
-	defer func() {
-		if sqlDB, err := db.DB(); err == nil {
-			_ = sqlDB.Close()
-		}
-	}()
-
-	// 切换到目标数据库
-	if err = db.Exec(fmt.Sprintf("USE `%s`", dbName)).Error; err != nil {
-		return fmt.Errorf("failed to use database %s: %w", dbName, err)
-	}
+	defer closeWCADatabase(db)
 
 	// 分割多条 SQL 语句（确保每条独立执行，避免 multiStatements 风险）
 	statements := strings.Split(indexData, "\n")
@@ -255,109 +260,6 @@ func (s *syncer) syncAddIndex(dbName string, indexData string) error {
 	return nil
 }
 
-// clean 清理旧文件和旧数据库
-func (s *syncer) clean() error {
-	now := time.Now().UTC()
-	cutoff := now.AddDate(0, 0, -keepDays).Format("20060102") // 保留 >= cutoff 的数据
-
-	// 1. 清理旧 ZIP 文件
-	if entries, err := os.ReadDir(s.SyncPath); err == nil {
-		for _, entry := range entries {
-			if entry.IsDir() {
-				continue
-			}
-			name := entry.Name()
-			if !strings.HasSuffix(name, ".zip") {
-				continue
-			}
-			base := strings.TrimSuffix(name, ".zip")
-			if len(base) == 8 && isDigitsOnly(base) {
-				if base < cutoff {
-					path := filepath.Join(s.SyncPath, name)
-					log.Printf("Cleaning old zip: %s", path)
-					_ = os.Remove(path) // ignore error
-				}
-			}
-		}
-	}
-
-	// 2. 清理旧解压目录
-	if entries, err := os.ReadDir(s.DbPath); err == nil {
-		for _, entry := range entries {
-			if !entry.IsDir() {
-				continue
-			}
-			dir := entry.Name()
-			if len(dir) == 8 && isDigitsOnly(dir) {
-				if dir < cutoff {
-					path := filepath.Join(s.DbPath, dir)
-					log.Printf("Cleaning old extract dir: %s", path)
-					_ = os.RemoveAll(path)
-				}
-			}
-		}
-	}
-
-	// 3. 清理旧数据库
-	dsn := s.DbURL + mysqlOtherSet
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	if err != nil {
-		return fmt.Errorf("failed to connect for cleaning: %w", err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		return fmt.Errorf("failed to get raw DB for cleaning: %w", err)
-	}
-	defer sqlDB.Close()
-
-	rows, err := sqlDB.Query("SHOW DATABASES")
-	if err != nil {
-		return fmt.Errorf("failed to list databases: %w", err)
-	}
-	defer rows.Close()
-
-	var dbs []string
-	for rows.Next() {
-		var name string
-		rows.Scan(&name)
-		dbs = append(dbs, name)
-	}
-
-	manifest, err := readRatings(s.DbPath)
-	if err != nil {
-		return err
-	}
-	for _, dbName := range dbs {
-		if manifest.protects(dbName) {
-			continue
-		}
-		if strings.HasPrefix(dbName, "wca_") && dbName != s.currentDB {
-			datePart := strings.TrimPrefix(dbName, "wca_")
-			if len(datePart) == 8 && isDigitsOnly(datePart) {
-				if datePart < cutoff {
-					log.Printf("Dropping old database: %s", dbName)
-					sqlDB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS `%s`", dbName))
-				}
-			}
-		}
-	}
-
-	return nil
-}
-
-// Sync 执行完整同步流程
-func (w *wca) sync() error {
-	loc, _ := time.LoadLocation("Asia/Shanghai")
-	now := time.Now().In(loc)
-
-	hour := now.Hour()
-	if hour < 1 || hour >= 9 {
-		return nil
-	}
-
-	return w.SyncStatic()
-}
-
 // Keep the immutable rank cache and roster responses across hourly checks.
 func (w *wca) useDatabase(db *gorm.DB, name string) {
 	w.dbMutex.Lock()
@@ -365,9 +267,7 @@ func (w *wca) useDatabase(db *gorm.DB, name string) {
 		same := w.db == db
 		w.dbMutex.Unlock()
 		if !same {
-			if sqlDB, err := db.DB(); err == nil {
-				_ = sqlDB.Close()
-			}
+			closeWCADatabase(db)
 		}
 		return
 	}
@@ -376,22 +276,24 @@ func (w *wca) useDatabase(db *gorm.DB, name string) {
 	go w.maintainDiyRankingMonthlyIndex(db, time.Minute)
 }
 
-func (w *wca) syncLoop() {
-	sy := func() {
-		err := w.sync()
-		if err != nil {
-			log.Printf("failed to sync WCA db: %v", err)
-		}
-		w.updateDb()
+func (w *wca) syncAndReload() {
+	if err := w.SyncStatic(); err != nil {
+		log.Printf("failed to sync WCA db: %v", err)
 	}
+	w.updateDb()
+}
 
-	sy()
-	ticker := time.NewTicker(time.Hour * 1)
-	defer ticker.Stop()
+// 仅自动同步延迟启动。串行执行，避免耗时的导入相互重叠。
+func runSyncLoop(ctx context.Context, run func()) {
+	timer := time.NewTimer(15 * time.Minute)
+	defer timer.Stop()
 	for {
 		select {
-		case <-ticker.C:
-			sy()
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			timer.Reset(time.Hour)
+			run()
 		}
 	}
 }
@@ -418,8 +320,7 @@ func (w *wca) updateDb() {
 		return
 	}
 
-	dsn := w.dbURL + name + mysqlOtherSet
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	db, err := openWCADatabase(w.dbURL, name)
 	if err != nil {
 		return
 	}

@@ -17,6 +17,26 @@ import (
 	"github.com/guojia99/cubing-pro/src/robot/qq_bot/Better-Bot-Go/log"
 )
 
+// The next cleanup relies on both pointers. A failed write must leave the
+// previously published file intact, including when the filesystem is full.
+func writeWCAPointer(path, name string, data []byte) error {
+	f, err := os.CreateTemp(path, "."+name+"-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(data); err == nil {
+		err = f.Chmod(0644)
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), filepath.Join(path, name))
+}
+
 // checkRemoteFileDate 从重定向后的 URL 中提取日期（YYYYMMDD）
 func checkRemoteFileDate() (ts time.Time, url string, err error) {
 	client := &http.Client{}
@@ -258,16 +278,6 @@ func importSQLFileViaShell(dbName, sqlFile, dsn string) error {
 	}
 
 	return nil
-}
-
-// 辅助函数
-func isDigitsOnly(s string) bool {
-	for _, r := range s {
-		if r < '0' || r > '9' {
-			return false
-		}
-	}
-	return true
 }
 
 // cleanSQLWithSed 执行: sed -i 's|/\*M![^*]*\*/||g' <sqlFile>

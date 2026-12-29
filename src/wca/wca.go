@@ -113,7 +113,9 @@ type wca struct {
 func (w *wca) SyncStatic() error {
 	w.syncMutex.Lock()
 	defer w.syncMutex.Unlock()
+	_, activeDB := w.rawDatabase()
 	s := &syncer{
+		activeDB: activeDB,
 		DbPath:   w.dbPath,
 		SyncPath: w.syncPath,
 		DbURL:    w.dbURL,
@@ -145,7 +147,7 @@ func NewWCA(
 
 	log.Infof("sync wca db and start loop: %+v", enableSync)
 	if enableSync {
-		go w.syncLoop()
+		go runSyncLoop(context.Background(), w.syncAndReload)
 	} else {
 		go w.updateDbLoop()
 	}

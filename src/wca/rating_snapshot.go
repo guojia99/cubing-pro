@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/guojia99/cubing-pro/src/wca/rating"
-	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
 
@@ -72,25 +71,11 @@ func readRatings(path string) (ratingManifest, error) {
 }
 
 func (m ratingManifest) publish(path string) error {
-	f, err := os.CreateTemp(path, ".ratings-*")
+	data, err := json.Marshal(m)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
-	if err = json.NewEncoder(f).Encode(m); err == nil {
-		err = f.Chmod(0644)
-	}
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), filepath.Join(path, ratingFile))
-}
-
-func (m ratingManifest) protects(db string) bool {
-	return db == m.WCA || db == m.Previous
+	return writeWCAPointer(path, ratingFile, append(data, '\n'))
 }
 
 // MySQL locks belong to a connection. Keep it pinned through publication and
@@ -239,14 +224,6 @@ func (m ratingManifest) publishTables(db *gorm.DB, path string) error {
 	return nil
 }
 
-func closeRatingDB(db *gorm.DB) {
-	if db != nil {
-		if pool, err := db.DB(); err == nil {
-			_ = pool.Close()
-		}
-	}
-}
-
 // The API and the importer may be separate processes. Read the small atomic
 // pointer on demand; reuse connection pools while a generation is active.
 type ratingReader struct {
@@ -299,12 +276,12 @@ func (w *wca) readGeneration() (RatingStatus, *ratingGeneration, error) {
 	if owned {
 		// The API may still be on yesterday's database, or serving yesterday's
 		// ratings while a new export is building. Only open that WCA database.
-		db, err = gorm.Open(mysql.Open(w.dbURL+m.WCA+mysqlOtherSet), &gorm.Config{})
+		db, err = openWCADatabase(w.dbURL, m.WCA)
 		if err != nil {
 			return fallback(err)
 		}
 	}
-	closeRatingDB(r.previous)
+	closeWCADatabase(r.previous)
 	r.previous = nil
 	if r.current != nil && r.current.owned {
 		r.previous = r.current.db

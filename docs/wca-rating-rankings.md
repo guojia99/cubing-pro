@@ -38,7 +38,7 @@ GET /v3/cube-api/wca/ranks/ratings/status
 
 ### 计算时机
 
-启动服务时加 `-w` / `--sync-wca` 可启用自动同步，默认关闭。服务启动时和之后每隔一小时检查一次，只有上海时间 01:00 至 08:59 执行同步。也可由外部任务调用 `sync_wca`，不受此时间窗口限制。两种方式都执行 `SyncStatic()`，只需一个同步实例。WCA 原始数据导入并更新 `wca.txt` 后，[`syncStatics()`](../src/wca/sync_static.go) 通过 `syncFns` 调用 `setStaticRatingRankings`。该任务只依赖原始表，与历史排名、领奖台等静态任务的执行顺序无关。
+启动服务时加 `-w` / `--sync-wca` 可启用自动同步，默认关闭。启动 15 分钟后首次同步，随后全天每小时检查一次。外部任务也可调用 `sync_wca` 立即执行一次。两种方式都执行 `SyncStatic()`，只需一个同步实例。WCA 原始数据导入并更新 `wca.txt` 后，[`syncStatics()`](../src/wca/sync_static.go) 通过 `syncFns` 调用 `setStaticRatingRankings`。该任务只依赖原始表，与历史排名、领奖台等静态任务的执行顺序无关。
 
 每次同步都会检查 `static_sync_dones`。即便当天的导出已导入，也会补做未完成的静态任务。只有评分任务成功发布后才记录 `setStaticRatingRankings`。已完成的评分任务还会校验导出日、`rating.Version`、发布状态和五张表是否齐全。缺表、算法更新、失败或中断会在下次同步重建。评分异常写入日志，其他静态任务继续执行。
 
@@ -64,7 +64,9 @@ GET /v3/cube-api/wca/ranks/ratings/status
 
 ### 发布和恢复
 
-同步进程和 API 进程共享 `wca.txt`、`ratings.json` 所在目录及同一 MySQL 实例。`ratings.json` 只记录已发布的 WCA 库名、前一次成功的库名及状态信息。清理旧数据时保留这两个日期的 WCA 库。
+同步进程和 API 进程共享 `wca.txt`、`ratings.json` 所在目录及同一 MySQL 实例。每轮访问远端之前，先按 UTC 日期清理前天及更早的 `wca_YYYYMMDD` 库。`wca.txt` 指向的库、同步进程正在查询的库和 `ratings.json` 的 `wca_db` 始终受保护。即使新评分构建失败，API 仍能读取已发布的评分。`previous_wca_db` 仅记录发布历史，超过保留期后可回收对应的库。
+
+如果磁盘已满，先核对两个指针和 MySQL 中的实际库名。缺少 `wca.txt` 时跳过旧库删除，首次导入也不会覆盖已有同名库。指针内容损坏、`wca.txt` 指向不存在的库或删库失败时，同步会报错并停止本轮导入。导入、建索引或写入 `wca.txt` 失败时会尝试删除本轮新建的库，保留原指针。
 
 构建进程持有 `wca_rating_sync` 锁，在同一 WCA 库内写入 `_new` 表。完成后通过一条 `RENAME TABLE` 切换五张表，再原子替换 `ratings.json`。导出库、`score_version` 或 `built_at` 变化时，API 会切换到新快照并重新按需加载自选分数，覆盖同日重建的情况。状态文件发布失败时尝试将旧表改回原名。构建中和计算失败时继续使用已发布的排名。首次发布前可用 `/status` 查看进度。
 

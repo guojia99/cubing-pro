@@ -74,9 +74,11 @@ Makefile 的 `CONFIG ?= ./local/server_local_dev.yaml` 保留旧默认值，应�
 
 三项空值表示示例未准备 WCA 数据，不是全局禁用开关。构造 WCA 客户端时仍尝试读取本地 `wca.txt`；不带 `-w` 时每小时重读指针，首次取得库名或库名变化时连接 MySQL。缺少数据会记录失败日志，相关查询不可用或可能出错。
 
-`--sync-wca` / `-w` 默认 `false`。开启后会立即进入同步循环并每小时执行一次，其中下载和导入只在上海时间 `[01:00, 09:00)` 进行。代码使用固定的 WCA SQL 导出地址，需要网络、MySQL、`mysql` 命令及相关导入工具；会创建、删除 `wca_YYYYMMDD` 数据库并清理旧数据，须隔离账号权限及存储，且只由一个实例承担。`job.unRunJobs` 不过滤此循环。不要对空配置执行 `make api_w`。
+`--sync-wca` / `-w` 默认 `false`。开启后，服务启动时先读取本地 `wca.txt`，15 分钟后首次自动同步，之后全天每小时检查一次。同步需要访问 WCA SQL 导出地址、MySQL 和本地 `mysql`、`sed` 命令。只给一个同步实例授予所需的建库、删库和导入权限。`job.unRunJobs` 不过滤此循环。不要对空配置执行 `make api_w`。
 
-ZIP、解压目录和 `wca_YYYYMMDD` 库名统一使用 WCA 导出的 UTC 日期。每个导出日成功导入一次，同一天再次检查时沿用原数据库连接和排名缓存。也可以由外部任务每日执行 `sync_wca`，API 实例通过共享的 `wca.txt` 和 `ratings.json` 加载对应数据。两种同步方式选其一。
+每轮先清理，再检查远端导出。ZIP、解压目录和 `wca_YYYYMMDD` 库名统一使用 UTC 日期。保留今天和昨天的数据，清理前天及更早的导出。`wca.txt` 指向的库、同步进程正在查询的库和 `ratings.json` 中的 `wca_db` 即使过期也会保留。数据库清理失败会中止本轮导入，日志会记录原因。导出未更新时沿用原数据库连接和排名缓存。
+
+也可以由外部任务调用 `sync_wca` 立即执行一次。两种同步方式选其一，API 实例通过共享的 `wca.txt` 和 `ratings.json` 加载对应数据。
 
 WCA 静态统计任务 `setStaticRatingRankings` 在当前 `wca_YYYYMMDD` 库内建立 `static_rating_*` 表，计算[个人评分排行榜](wca-rating-rankings.md)。已有数据的库也会在下次同步时补建。API 读取排名，自选项目查询只需额外写入两张缓存表。具体权限和容量估算见排行榜文档。
 

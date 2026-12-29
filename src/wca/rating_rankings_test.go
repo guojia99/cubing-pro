@@ -58,7 +58,7 @@ func TestRatingManifest(t *testing.T) {
 		}
 		read, err := readRatings(dir)
 		if err != nil || read.WCA != m.WCA || read.Status != status || read.PendingAsOf != m.PendingAsOf ||
-			!read.protects(m.Previous) || !read.protects(m.WCA) || read.protects("wca_20210101") {
+			read.Previous != m.Previous {
 			t.Fatal(read, err)
 		}
 	}

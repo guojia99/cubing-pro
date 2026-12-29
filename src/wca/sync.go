@@ -113,7 +113,7 @@ func (s *syncer) importDatabase(admin *sql.DB, targetDBName, sqlFile string) (er
 			err = errors.Join(err, dropWCADatabase(admin, targetDBName))
 		}
 	}()
-	if err = importSQLFileViaShell(targetDBName, sqlFile, s.DbURL); err != nil {
+	if err = importSQLFile(targetDBName, sqlFile, s.DbURL); err != nil {
 		return fmt.Errorf("import SQL failed: %w", err)
 	}
 
@@ -277,6 +277,7 @@ func (w *wca) useDatabase(db *gorm.DB, name string) {
 }
 
 func (w *wca) syncAndReload() {
+	log.Print("Starting automatic WCA database sync")
 	if err := w.SyncStatic(); err != nil {
 		log.Printf("failed to sync WCA db: %v", err)
 	}
@@ -285,14 +286,18 @@ func (w *wca) syncAndReload() {
 
 // 仅自动同步延迟启动。串行执行，避免耗时的导入相互重叠。
 func runSyncLoop(ctx context.Context, run func()) {
-	timer := time.NewTimer(15 * time.Minute)
+	const initialDelay = 15 * time.Minute
+	const interval = time.Hour
+	firstCheck := time.Now().Add(initialDelay)
+	timer := time.NewTimer(initialDelay)
 	defer timer.Stop()
+	log.Printf("WCA database auto-sync enabled, first check at %s, interval %s", firstCheck.Format(time.RFC3339), interval)
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-timer.C:
-			timer.Reset(time.Hour)
+			timer.Reset(interval)
 			run()
 		}
 	}

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	drivermysql "github.com/go-sql-driver/mysql"
 	"github.com/guojia99/cubing-pro/src/robot/qq_bot/Better-Bot-Go/log"
 )
 
@@ -187,96 +188,61 @@ func isSameUTCDay(t1, t2 time.Time) bool {
 	return t1.UTC().Truncate(24 * time.Hour).Equal(t2.UTC().Truncate(24 * time.Hour))
 }
 
-// parseMySQLDSN 解析 DSN 并返回 user, pass, host, port
-func parseMySQLDSN(dsn string) (user, pass, host, port string, err error) {
-	// 移除可选的数据库名和查询参数
-	dsn = strings.Split(dsn, "?")[0]   // 去掉 ?charset=...
-	dsn = strings.TrimSuffix(dsn, "/") // 去掉末尾 /
-
-	if !strings.Contains(dsn, "@") {
-		return "", "", "", "", fmt.Errorf("invalid DSN: missing '@'")
+// 直接用标准输入导入 SQL，避免把配置拼进 shell 命令或日志。
+func importSQLFile(dbName, sqlFile, dsn string) error {
+	cfg, err := drivermysql.ParseDSN(dsn)
+	if err != nil || cfg.User == "" || cfg.Net != "tcp" {
+		return fmt.Errorf("invalid WCA MySQL TCP DSN")
 	}
-
-	parts := strings.SplitN(dsn, "@", 2)
-	authPart := parts[0]
-	addrPart := parts[1]
-
-	// 解析 user[:pass]
-	user = authPart
-	pass = ""
-	if idx := strings.Index(authPart, ":"); idx != -1 {
-		user = authPart[:idx]
-		pass = authPart[idx+1:]
-	}
-
-	// 解析地址部分
-	host = "localhost"
-	port = "3306" // 默认
-
-	if strings.HasPrefix(addrPart, "tcp(") && strings.HasSuffix(addrPart, ")") {
-		addr := addrPart[4 : len(addrPart)-1] // 去掉 tcp(...)
-		if h, p, err := net.SplitHostPort(addr); err == nil {
-			host = h
-			port = p
-		} else {
-			// 可能只有 host（无端口）
-			host = addr
-		}
-	} else if strings.HasPrefix(addrPart, "unix(") {
-		return "", "", "", "", fmt.Errorf("unix socket not supported in importSQLFile")
-	} else {
-		// 裸地址（不推荐）
-		if h, p, err := net.SplitHostPort(addrPart); err == nil {
-			host = h
-			port = p
-		} else {
-			host = addrPart
-		}
-	}
-
-	return user, pass, host, port, nil
-}
-
-// importSQLFileViaShell 使用 shell 执行 mysql ... < file.sql 命令
-func importSQLFileViaShell(dbName, sqlFile, dsn string) error {
-	user, pass, host, port, err := parseMySQLDSN(dsn)
+	host, port, err := net.SplitHostPort(cfg.Addr)
 	if err != nil {
-		return fmt.Errorf("解析 DSN 失败: %w", err)
+		return fmt.Errorf("invalid WCA MySQL address")
 	}
-
-	// 检查 SQL 文件是否存在
-	if _, err = os.Stat(sqlFile); os.IsNotExist(err) {
-		return fmt.Errorf("SQL 文件不存在: %s", sqlFile)
-	}
-
-	// 构造完整的 shell 命令字符串
-	// 注意：密码中若含特殊字符（如 $、!、空格等）需转义，此处为简化未处理
-	var ps = ""
-	if pass != "" {
-		ps = fmt.Sprintf("-p%s", pass)
-	}
-
-	cmdStr := fmt.Sprintf(
-		"mysql -u %s %s -h %s -P %s %s < %s",
-		user, ps, host, port, dbName, sqlFile,
-	)
-
-	fmt.Printf("执行命令: %s\n", cmdStr) // 可选：用于调试（注意不要泄露密码）
-
-	// 通过 /bin/sh 执行命令（Linux/macOS）
-	cmd := exec.Command("/bin/sh", "-c", cmdStr)
-
-	// 可选：捕获输出以便查看错误
-	output, err := cmd.CombinedOutput()
+	input, err := os.Open(sqlFile)
 	if err != nil {
-		return fmt.Errorf("shell 命令执行失败: %w\n输出: %s", err, string(output))
+		return err
 	}
+	defer input.Close()
 
-	// 成功时 output 通常为空（除非 mysql 打印了警告）
-	if len(output) > 0 {
-		fmt.Printf("命令输出: %s\n", string(output))
+	args := []string{"--protocol=TCP", "--user=" + cfg.User, "--host=" + host, "--port=" + port, dbName}
+	var options *os.File
+	if cfg.Passwd != "" {
+		// 在写入前移除临时文件的目录项。即使导入进程被强制终止也不会留下密码文件。
+		options, err = os.CreateTemp("", "wca-mysql-*.cnf")
+		if err != nil {
+			return err
+		}
+		defer options.Close()
+		if err := os.Remove(options.Name()); err != nil {
+			return err
+		}
+		escape := strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\n`, "\r", `\r`, "\t", `\t`, "\b", `\b`)
+		if _, err := fmt.Fprintf(options, "[client]\npassword=\"%s\"\n", escape.Replace(cfg.Passwd)); err != nil {
+			return err
+		}
+		if _, err := options.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+		// ExtraFiles 的第一个文件在子进程中为 fd 3。MySQL 要求此选项排在最前。
+		args = append([]string{"--defaults-extra-file=/dev/fd/3"}, args...)
 	}
-
+	cmd := exec.Command("mysql", args...)
+	if options != nil {
+		cmd.ExtraFiles = []*os.File{options}
+	}
+	cmd.Stdin = input
+	var stderr strings.Builder
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		message := stderr.String()
+		if cfg.Passwd != "" {
+			message = strings.ReplaceAll(message, cfg.Passwd, "[redacted]")
+		}
+		if message = strings.TrimSpace(message); message != "" {
+			return fmt.Errorf("mysql import failed: %w: %s", err, message)
+		}
+		return fmt.Errorf("mysql import failed: %w", err)
+	}
 	return nil
 }
 

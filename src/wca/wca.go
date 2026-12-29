@@ -142,13 +142,13 @@ func NewWCA(
 	}
 	w.updateDb()
 	if w.db == nil {
-		log.Errorf("sync wca db is failed")
+		log.Errorf("failed to load local WCA database from wca.txt")
 	}
 
-	log.Infof("sync wca db and start loop: %+v", enableSync)
 	if enableSync {
 		go runSyncLoop(context.Background(), w.syncAndReload)
 	} else {
+		log.Info("WCA database auto-sync disabled, checking wca.txt hourly")
 		go w.updateDbLoop()
 	}
 

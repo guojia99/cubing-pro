@@ -11,13 +11,14 @@ import (
 	"strings"
 	"time"
 
+	drivermysql "github.com/go-sql-driver/mysql"
 	wca_model "github.com/guojia99/cubing-pro/src/internel/database/model/wca"
 	"github.com/guojia99/cubing-pro/src/wca/types"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-const summaryVersion = 9
+const summaryVersion = 10
 
 func summarySpans(year, firstYear int) [5]int {
 	return [5]int{1, 3, 5, 10, year - min(year, firstYear) + 1}
@@ -32,7 +33,7 @@ func validSummary(report *types.PlayerSummary, id string, year int) bool {
 		if p.Years != spans[i] || p.Career != (i == len(spans)-1) || p.StartYear != year-p.Years+1 ||
 			p.Events == nil || p.Cities == nil || len(p.Events) != p.EventCount || len(p.Cities) != p.CityCount ||
 			p.Trend == nil || p.Peaks == nil || p.Debuts == nil || p.Peers == nil || len(p.Calendar) != 12*p.Years ||
-			p.Gains == nil || p.AverageGains == nil || p.NearPBs == nil || p.Consistency == nil || p.Placements == nil {
+			p.Gains == nil || p.AverageGains == nil || p.NearPBs == nil || p.Consistency == nil || p.Placements == nil || p.BestRanks == nil {
 			return false
 		}
 		for _, event := range p.Events {
@@ -117,6 +118,15 @@ func (w *wca) GetPlayerSummary(ctx context.Context, store *gorm.DB, id string, y
 	if err = summaryPeers(db, id, report.Meets, report.Periods); err != nil {
 		return nil, err
 	}
+	if err = summaryBestRanks(db, &report); err != nil {
+		// Older snapshots may not have the monthly tables. Still serve the
+		// recap, but don't permanently archive it without the optional ranks.
+		var mysqlErr *drivermysql.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1146 {
+			return &report, nil
+		}
+		return nil, err
+	}
 	if cached.Version > summaryVersion || cachedDate.After(date) {
 		return &report, nil
 	}
@@ -188,6 +198,7 @@ func summaryPeriods(year int, rounds []summaryRound, attempts map[int64][]int64)
 		p.Calendar = make([]int, 12*years)
 		p.Debuts, p.Gains = []string{}, []types.SummaryGain{}
 		p.NearPBs = []types.SummaryNearPB{}
+		p.BestRanks = []types.SummaryRank{}
 		p.AverageGains, p.Consistency, p.Placements = []types.SummaryGain{}, []types.SummaryConsistency{}, []types.SummaryPlacement{}
 		windows[i] = summaryWindow{SummaryPeriod: p, cities: make(map[string]int), events: make(map[string]int), entered: make(map[string]bool),
 			averages: make(map[string][]int), finals: make(map[string]*types.SummaryPlacement)}

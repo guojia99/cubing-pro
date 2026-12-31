@@ -102,6 +102,37 @@ func TestPlayerSummaryHiddenBeforeCache(t *testing.T) {
 	}
 }
 
+func TestPlayerSummaryBestRanks(t *testing.T) {
+	rows := []summaryRankSnapshot{
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2025, Month: 12, EventID: "222", Single: 111, SingleCountryRank: 1}},
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2026, Month: 1, Week: 5, EventID: "222", Single: 111, Average: 200,
+			SingleCountryRank: 3, SingleContinentRank: 23, SingleWorldRank: 91, AvgCountryRank: 4, AvgContinentRank: 12, AvgWorldRank: 85}, ContinentID: "_Asia"},
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2026, Month: 1, Week: 2, EventID: "222", Single: 111, SingleCountryRank: 1}},
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2026, Month: 2, EventID: "333", Single: 678, SingleCountryRank: 3,
+			SingleWorldRank: 70, Average: -1, AvgCountryRank: 1, AvgContinentRank: 1, AvgWorldRank: 1}},
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2026, Month: 3, EventID: "444", Single: 0, SingleCountryRank: 1, Average: 2200, AvgWorldRank: -1}},
+		{StaticWithTimerRank: types.StaticWithTimerRank{Year: 2027, Month: 1, EventID: "333", Single: 345, SingleWorldRank: 1}},
+	}
+	want := []types.SummaryRank{
+		{Scope: "NR", Rank: 3, EventID: "222", Kind: "single", Best: 111, Month: "2026-01"},
+		{Scope: "ASR", Rank: 12, EventID: "222", Kind: "average", Best: 200, Month: "2026-01"},
+		{Scope: "WR", Rank: 70, EventID: "333", Kind: "single", Best: 678, Month: "2026-02"},
+	}
+	if got := bestRanksForPeriod(rows, 2026, 2026); !slices.Equal(got, want) {
+		t.Fatalf("independent ranks, dates, invalid scores or ties: %+v", got)
+	}
+	if got := bestRanksForPeriod(rows, 2024, 2025); len(got) != 1 || got[0].Rank != 1 || got[0].Scope != "NR" {
+		t.Fatalf("partial rankings: %+v", got)
+	}
+	if got := bestRanksForPeriod(rows, 2024, 2024); got == nil || len(got) != 0 {
+		t.Fatalf("missing history: %+v", got)
+	}
+	rows[1].ContinentID = "_Europe"
+	if got := bestRanksForPeriod(rows, 2026, 2026); got[1].Scope != "ER" {
+		t.Fatalf("non-Asian continental rank: %+v", got)
+	}
+}
+
 func TestPlayerSummaryArchive(t *testing.T) {
 	db, store := testutil.OpenMySQL(t), testutil.OpenMySQL(t)
 	if err := db.AutoMigrate(&types.Person{}, &types.Competition{}, &types.RoundType{}, &types.Result{}, &types.ResultAttempt{}, &types.Scramble{}); err != nil {
@@ -154,8 +185,29 @@ func TestPlayerSummaryArchive(t *testing.T) {
 		}
 		return r
 	}
+	if got := get("wca_20261224").Periods[0]; len(got.BestRanks) != 0 || got.Competitions != 1 {
+		t.Fatalf("missing rank table must not prevent a recap: %+v", got)
+	}
+	if err := db.AutoMigrate(&types.StaticWithTimerRank{}, &types.Country{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&types.Country{ID: "China", ContinentID: "_Asia"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&[]types.StaticWithTimerRank{
+		{WcaID: b, Year: 2026, Month: 1, EventID: "333", Single: 123, SingleWorldRank: 1},
+		{WcaID: a, Year: 2027, Month: 1, EventID: "333", Single: 456, SingleCountryRank: 1},
+		{WcaID: a, Year: 2026, Month: 3, EventID: "333", Country: "China", Single: 1234, SingleCountryRank: 30, SingleContinentRank: 90, SingleWorldRank: 120},
+		{WcaID: a, Year: 2025, Month: 12, EventID: "444", Single: 4500, SingleCountryRank: 7},
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
 	r := get("wca_20261224")
 	p := r.Periods[0]
+	if len(p.BestRanks) != 3 || p.BestRanks[0].Rank != 30 || p.BestRanks[1].Scope != "ASR" || p.BestRanks[2].Rank != 120 ||
+		r.Periods[1].BestRanks[0].Rank != 7 || !slices.Equal(get("wca_20261224").Periods[0].BestRanks, p.BestRanks) {
+		t.Fatalf("rank source, period or cache: %+v", p.BestRanks)
+	}
 	if p.Competitions != 1 || p.Podiums != 1 || p.Solved != 2 || p.PeerCount != 1 || p.Peers[0].Name != "Friend" || p.Peers[0].Competitions != 1 || r.Periods[1].Peers[0].Competitions != 2 {
 		t.Fatal(r)
 	}
@@ -222,6 +274,7 @@ func TestPlayerSummaryIncompleteLists(t *testing.T) {
 		"average_history": func(p *types.SummaryPeriod) { p.Events[0].AverageHistory = nil },
 		"scrambles":       func(p *types.SummaryPeriod) { p.Events[0].Source.Scrambles = nil },
 		"average_gains":   func(p *types.SummaryPeriod) { p.AverageGains = nil },
+		"best_ranks":      func(p *types.SummaryPeriod) { p.BestRanks = nil },
 	} {
 		r.Periods = summaryPeriods(r.Year, rounds, nil)
 		if !validSummary(&r, r.WcaID, r.Year) {

@@ -62,6 +62,7 @@ type SummaryPeriod struct {
 	NearPBs        []SummaryNearPB      `json:"near_pbs"`
 	Consistency    []SummaryConsistency `json:"consistency"`
 	Placements     []SummaryPlacement   `json:"placements"`
+	BestRanks      []SummaryRank        `json:"best_ranks"`
 	TopTen         int                  `json:"top_ten"`
 	MostSolved     SummaryMeet          `json:"most_solved"`
 	MostPBs        SummaryMeet          `json:"most_pbs"`
@@ -155,6 +156,15 @@ type SummaryPlacement struct {
 	Place   int    `json:"place"`
 	Finals  int    `json:"finals"`
 	Podiums int    `json:"podiums"`
+}
+
+type SummaryRank struct {
+	Scope   string `json:"scope"`
+	Rank    int    `json:"rank"`
+	EventID string `json:"event_id"`
+	Kind    string `json:"kind"`
+	Best    int    `json:"best"`
+	Month   string `json:"month"` // YYYY-MM of the ranking snapshot, not necessarily the PB
 }
 
 type SummaryScramble struct {

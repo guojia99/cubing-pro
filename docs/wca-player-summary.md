@@ -41,7 +41,14 @@ GET /v3/cube-api/wca/player/2018GUOZ01/summary?year=2026
 | `pb_meets`、`pb_streak`、`double_pbs` | 分别为至少出现一次 PB 的比赛场数、最长连续有 PB 的场数、同轮刷新单次和平均的轮数。最长纪录并列时保留最早一段，起止日期见 `pb_streak_start` 和 `pb_streak_end`。 |
 | `longest_single`、`longest_average` | 分别记录本期打破的保持天数最长的单次、平均 PB，给出旧值、新值、生效和打破日期。旧值可来自更早周期。同日刷新、首次取得成绩不计入保持天数。 |
 | `placements`、`top_ten` | 各项目最佳有效决赛名次及其比赛、有效决赛数和领奖台次数，以及全部项目前十名次数。有效决赛要求单次和名次均为正数。总决赛轮数 `finals` 包含没有有效成绩的决赛。 |
+| `best_ranks` | 在周期内各月的累计 PB 排名中，跨所有项目、单次和平均，分别取国家或地区（NR）、所在洲（亚洲为 ASR）和世界（WR）的最小有效名次。成绩和名次均须为正数。每个项目每月只看最后一份快照，名次并列取最早的月份。 |
 | `most_solved`、`most_pbs`、`most_events` | 分别返回成功数、PB 数和项目数最多的比赛。并列取最早一场。最常去的城市并列取最早到访，最多 PB 的项目并列按 `events` 的顺序取首项。 |
+
+## 最佳排名与九宫格
+
+`best_ranks` 来自 `static_with_timer_ranks`。每项包含排名范围 `scope`、名次 `rank`、项目 `event_id`、类型 `kind`（`single` 或 `average`）、成绩 `best` 和快照月份 `month`（`YYYY-MM`）。三项排名可以来自不同项目和月份。月份表示当时的名次，成绩本身可能在此前的年份取得。缺少有效名次的范围不返回；本期未参赛或没有有效排名时返回 `[]`。旧快照缺少排名相关表时仍可查看总结，但本次结果不写入缓存。
+
+「总结设置 → 最佳排名」控制网页、长图和视频中的排名章节。打开「朋友圈九宫格」时，第 8 张优先显示领奖台，没有领奖台时默认显示最佳排名；排名缺失或已隐藏时回退到复原成功率。可在弹窗中切换第 8 张的内容，单张保存、九图下载和 ZIP 均使用预览中的图片。
 
 ## 单次与平均
 
@@ -113,7 +120,7 @@ CREATE INDEX idx_summary_scramble ON scrambles
 go test -count=1 -run '^TestPlayerSummary' ./src/wca ./src/api/app/wca
 ```
 
-在前端目录验证魔方状态、打乱选择、同场气泡布局、时间轴、单次与平均走势、进步基线、接近 PB 的精度以及空数据章节。
+在前端目录验证魔方状态、打乱选择、同场气泡布局、时间轴、单次与平均走势、进步基线、接近 PB 的精度、最佳排名、九宫格选项以及空数据章节。
 
 ```sh
 node --import tsx --test src/views/Wca/Summary/*.test.ts
